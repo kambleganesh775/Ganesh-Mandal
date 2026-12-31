@@ -1,0 +1,241 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../core/config/app_constants.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/amount_words.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/utils/receipt_pdf.dart';
+import '../../models/receipt_record.dart';
+import '../../state/app_controller.dart';
+
+class ReceiptPreviewScreen extends StatefulWidget {
+  const ReceiptPreviewScreen({
+    super.key,
+    required this.controller,
+    required this.receipt,
+  });
+
+  final AppController controller;
+  final ReceiptRecord receipt;
+
+  @override
+  State<ReceiptPreviewScreen> createState() => _ReceiptPreviewScreenState();
+}
+
+class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
+  late String _langMode; // 'mr', 'en', or 'both'
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _langMode = widget.controller.languageCode;
+  }
+
+  Future<void> _sharePdf() async {
+    setState(() => _busy = true);
+    try {
+      final bytes = await ReceiptPdfGenerator.build(widget.receipt, mode: _langMode);
+      final dir = await getTemporaryDirectory();
+      final revSuffix = widget.receipt.revision > 0 ? '-rev${widget.receipt.revision}' : '';
+      final file = File('${dir.path}/${widget.receipt.receiptNumber}$revSuffix-$_langMode.pdf');
+      await file.writeAsBytes(bytes);
+      await Share.shareXFiles([XFile(file.path)], text: widget.receipt.receiptNumber);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _printPdf() async {
+    setState(() => _busy = true);
+    try {
+      final bytes = await ReceiptPdfGenerator.build(widget.receipt, mode: _langMode);
+      await Printing.layoutPdf(onLayout: (_) async => bytes);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.controller.l10n;
+    final r = widget.receipt;
+    final isEnglish = _langMode == 'en';
+
+    final yearText = Formatters.seasonYearLabel(r.seasonYear, isEnglish: isEnglish);
+    final payerText = _langMode == 'both'
+        ? '${r.payerNameMr} (${r.payerNameEn})'
+        : r.displayPayer(isEnglish: isEnglish);
+    final wordsText = AmountWords.format(r.amount, isEnglish: isEnglish);
+    final amountText = isEnglish
+        ? '${Formatters.rupees(r.amount).replaceAll('₹', '')}/-'
+        : '${Formatters.toDevanagariDigits(Formatters.rupees(r.amount).replaceAll('₹', ''))}/-';
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.t('पावती पूर्वदर्शन', 'Receipt preview'))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          SegmentedButton<String>(
+            segments: [
+              const ButtonSegment(value: 'mr', label: Text('मराठी')),
+              const ButtonSegment(value: 'en', label: Text('English')),
+              ButtonSegment(value: 'both', label: Text(l10n.t('दोन्ही', 'Both'))),
+            ],
+            selected: {_langMode},
+            onSelectionChanged: (s) => setState(() => _langMode = s.first),
+          ),
+          const SizedBox(height: 16),
+          // Live pixel-aligned preview matching ReceiptPdfGenerator
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: AspectRatio(
+              aspectRatio: 1448 / 1086,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final w = constraints.maxWidth;
+                  final h = constraints.maxHeight;
+                  final scale = w / 724.0;
+                  const ink = Color(0xFF1F1616);
+                  const crimson = Color(0xFF8B0A28);
+
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(
+                        AppConstants.receiptTemplateAssetPath,
+                        fit: BoxFit.fill,
+                      ),
+                      // Year
+                      Positioned(
+                        left: w * 0.868,
+                        top: h * 0.056,
+                        child: Text(
+                          yearText,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18 * scale,
+                          ),
+                        ),
+                      ),
+                      // Receipt No
+                      Positioned(
+                        left: w * 0.215,
+                        top: h * 0.448,
+                        child: Text(
+                          r.receiptNumber,
+                          style: TextStyle(
+                            color: crimson,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15 * scale,
+                          ),
+                        ),
+                      ),
+                      // Date
+                      Positioned(
+                        left: w * 0.768,
+                        top: h * 0.448,
+                        child: Text(
+                          Formatters.shortDate(r.paymentDate),
+                          style: TextStyle(
+                            color: ink,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15 * scale,
+                          ),
+                        ),
+                      ),
+                      // Donor Name
+                      Positioned(
+                        left: w * 0.235,
+                        top: h * 0.506,
+                        width: w * 0.560,
+                        child: Text(
+                          payerText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: ink,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 17 * scale,
+                          ),
+                        ),
+                      ),
+                      // Amount in Words
+                      Positioned(
+                        left: w * 0.495,
+                        top: h * 0.568,
+                        width: w * 0.415,
+                        child: Text(
+                          wordsText,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: ink,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5 * scale,
+                          ),
+                        ),
+                      ),
+                      // Numeric Amount Box
+                      Positioned(
+                        left: w * 0.165,
+                        top: h * 0.752,
+                        width: w * 0.165,
+                        height: h * 0.068,
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              amountText,
+                              style: TextStyle(
+                                color: crimson,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 21 * scale,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            '${l10n.t('भरणा पद्धत', 'Payment mode')}: ${AppConstants.paymentModeLabel(r.paymentMode, isEnglish: isEnglish)}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppTheme.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 14),
+          ElevatedButton.icon(
+            onPressed: _busy ? null : _sharePdf,
+            icon: const Icon(Icons.share_outlined),
+            label: Text(l10n.t('PDF शेअर करा', 'Share PDF')),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _printPdf,
+            icon: const Icon(Icons.print_outlined),
+            label: Text(l10n.t('PDF प्रिंट / सेव्ह', 'Print / Save PDF')),
+          ),
+        ],
+      ),
+    );
+  }
+}
