@@ -118,15 +118,21 @@ class _ContributorFormSheetState extends State<ContributorFormSheet> {
     try {
       final finalMr = mr.isNotEmpty ? mr : en;
       final finalEn = en.isNotEmpty ? en : mr;
-      final expected = int.parse(_goalCtrl.text.trim());
+      final expected = int.tryParse(_goalCtrl.text.trim());
+      if (expected == null || expected <= 0) {
+        setState(() {
+          _error = l10n.t('योग्य अपेक्षित रक्कम लिहा.', 'Enter a valid expected amount.');
+          _saving = false;
+        });
+        return;
+      }
       final phone = Validators.normalizePhone(_phoneCtrl.text);
 
       if (widget.existing == null) {
-        final expectedAmt = int.parse(_goalCtrl.text.trim());
         int? paidNow;
         if (_recordPaymentNow) {
           paidNow = int.tryParse(_paidNowCtrl.text.trim());
-          if (paidNow == null || paidNow <= 0 || paidNow > expectedAmt) {
+          if (paidNow == null || paidNow <= 0 || paidNow > expected) {
             setState(() {
               _error = l10n.t(
                 'जमा रक्कम 1 ते अपेक्षित वर्गणीच्या दरम्यान असावी.',
@@ -296,7 +302,8 @@ class _ContributorFormSheetState extends State<ContributorFormSheet> {
                 validator: (v) {
                   final base = Validators.positiveAmount(v, isEnglish: l10n.isEnglish);
                   if (base != null) return base;
-                  if (isEdit && int.parse(v!.trim()) < widget.existing!.paidAmount) {
+                  final parsed = int.tryParse(v?.trim() ?? '');
+                  if (isEdit && parsed != null && parsed < widget.existing!.paidAmount) {
                     return l10n.t(
                       'अपेक्षित रक्कम जमा रकमेपेक्षा कमी असू शकत नाही.',
                       'Expected amount cannot be less than paid amount.',

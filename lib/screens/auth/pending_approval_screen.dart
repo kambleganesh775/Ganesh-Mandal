@@ -81,6 +81,21 @@ class PendingApprovalScreen extends StatelessWidget {
                           ),
                         ),
                       ],
+                      if (controller.errorMessage != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppTheme.bad.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            controller.errorMessage!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: AppTheme.bad, fontSize: 12),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 22),
                       if (!isRejected) ...[
                         ElevatedButton.icon(

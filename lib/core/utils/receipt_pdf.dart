@@ -16,6 +16,21 @@ class ReceiptPdfGenerator {
   static const double _pageWidth = 724.0;
   static const double _pageHeight = 543.0;
 
+  /// Builds a PDF directly from a Flutter-rendered PNG (100% perfect Devanagari shaping!).
+  static Future<Uint8List> buildFromImage(Uint8List pngBytes) async {
+    final doc = pw.Document();
+    final image = pw.MemoryImage(pngBytes);
+    doc.addPage(
+      pw.Page(
+        pageFormat: const PdfPageFormat(_pageWidth, _pageHeight, marginAll: 0),
+        build: (_) => pw.Positioned.fill(
+          child: pw.Image(image, fit: pw.BoxFit.fill),
+        ),
+      ),
+    );
+    return doc.save();
+  }
+
   static Future<Uint8List> build(
     ReceiptRecord receipt, {
     required String mode, // 'mr', 'en', or 'both'
@@ -89,10 +104,10 @@ class ReceiptPdfGenerator {
                 ),
               ),
             ),
-            // Donor Name (between `श्री / श्रीमती` and `यांचेकडून`)
+            // Donor Name (cleanly ABOVE line between `श्री / श्रीमती` and `यांचेकडून`)
             pw.Positioned(
-              left: _pageWidth * 0.235,
-              top: _pageHeight * 0.521,
+              left: _pageWidth * 0.245,
+              top: _pageHeight * 0.498,
               child: pw.SizedBox(
                 width: _pageWidth * 0.560,
                 child: pw.Text(
@@ -106,10 +121,10 @@ class ReceiptPdfGenerator {
                 ),
               ),
             ),
-            // Amount in words (after `अक्षरी रुपये`)
+            // Amount in words (cleanly ABOVE line after `अक्षरी रुपये`)
             pw.Positioned(
-              left: _pageWidth * 0.495,
-              top: _pageHeight * 0.583,
+              left: _pageWidth * 0.505,
+              top: _pageHeight * 0.560,
               child: pw.SizedBox(
                 width: _pageWidth * 0.415,
                 child: pw.Text(

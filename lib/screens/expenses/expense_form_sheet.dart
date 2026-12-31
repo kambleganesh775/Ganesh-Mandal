@@ -100,7 +100,14 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
     try {
       final finalMr = mr.isNotEmpty ? mr : en;
       final finalEn = en.isNotEmpty ? en : mr;
-      final amount = int.parse(_amountCtrl.text.trim());
+      final amount = int.tryParse(_amountCtrl.text.trim());
+      if (amount == null || amount <= 0) {
+        setState(() {
+          _error = l10n.t('योग्य रक्कम लिहा.', 'Enter a valid amount.');
+          _saving = false;
+        });
+        return;
+      }
 
       if (widget.existing == null) {
         await widget.controller.expenseService.create(

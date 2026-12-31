@@ -146,7 +146,14 @@ class _PaymentFormSheetState extends State<PaymentFormSheet> {
     });
 
     try {
-      final amount = int.parse(_amountCtrl.text.trim());
+      final amount = int.tryParse(_amountCtrl.text.trim());
+      if (amount == null || amount <= 0) {
+        setState(() {
+          _error = l10n.t('योग्य रक्कम लिहा.', 'Enter a valid amount.');
+          _saving = false;
+        });
+        return;
+      }
       final mr = _mrCtrl.text.trim().isNotEmpty ? _mrCtrl.text.trim() : contributor.nameMr;
       final en = _enCtrl.text.trim().isNotEmpty ? _enCtrl.text.trim() : contributor.nameEn;
 

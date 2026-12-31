@@ -1,6 +1,9 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
@@ -28,6 +31,7 @@ class ReceiptPreviewScreen extends StatefulWidget {
 }
 
 class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
+  final GlobalKey _receiptKey = GlobalKey();
   late String _langMode; // 'mr', 'en', or 'both'
   bool _busy = false;
 
@@ -37,25 +41,17 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
     _langMode = widget.controller.languageCode;
   }
 
-  Future<void> _sharePdf() async {
-    setState(() => _busy = true);
-    try {
-      final bytes = await ReceiptPdfGenerator.build(widget.receipt, mode: _langMode);
-      final dir = await getTemporaryDirectory();
-      final revSuffix = widget.receipt.revision > 0 ? '-rev${widget.receipt.revision}' : '';
-      final file = File('${dir.path}/${widget.receipt.receiptNumber}$revSuffix-$_langMode.pdf');
-      await file.writeAsBytes(bytes);
+  String _buildShareMessage() {
+    final r = widget.receipt;
+    final dateStr = Formatters.shortDate(r.paymentDate);
+    final amountMr = Formatters.toDevanagariDigits(Formatters.rupees(r.amount));
+    final amountEn = Formatters.rupees(r.amount);
+    final modeMr = AppConstants.paymentModeLabel(r.paymentMode, isEnglish: false);
+    final modeEn = AppConstants.paymentModeLabel(r.paymentMode, isEnglish: true);
+    final yearMr = Formatters.seasonYearLabel(r.seasonYear, isEnglish: false);
 
-      final r = widget.receipt;
-      final dateStr = Formatters.shortDate(r.paymentDate);
-      final amountMr = Formatters.toDevanagariDigits(Formatters.rupees(r.amount));
-      final amountEn = Formatters.rupees(r.amount);
-      final modeMr = AppConstants.paymentModeLabel(r.paymentMode, isEnglish: false);
-      final modeEn = AppConstants.paymentModeLabel(r.paymentMode, isEnglish: true);
-      final yearMr = Formatters.seasonYearLabel(r.seasonYear, isEnglish: false);
-
-      final shareMessage = switch (_langMode) {
-        'en' => '''🙏 Dear ${r.payerNameEn},
+    return switch (_langMode) {
+      'en' => '''🙏 Dear ${r.payerNameEn},
 
 Thank you for your generous contribution towards *${AppConstants.mandalNameEn}* (Ganeshotsav ${r.seasonYear})!
 
@@ -68,7 +64,7 @@ Please find your official receipt PDF attached.
 May Lord Ganesha bless you and your family with happiness, health, and prosperity.
 
 *Ganpati Bappa Morya!* 🙏''',
-        'both' => '''🙏 नमस्कार ${r.payerNameMr} (${r.payerNameEn}),
+      'both' => '''🙏 नमस्कार ${r.payerNameMr} (${r.payerNameEn}),
 
 *${AppConstants.mandalNameMr}* (गणेशोत्सव $yearMr) करिता दिलेल्या बहुमूल्य वर्गणीबद्दल मनःपूर्वक धन्यवाद!
 
@@ -79,7 +75,7 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
 
 आपली अधिकृत वर्गणी पावती (PDF) सोबत जोडली आहे.
 *गणपती बाप्पा मोरया!* 🙏''',
-        _ => '''🙏 नमस्कार ${r.payerNameMr},
+      _ => '''🙏 नमस्कार ${r.payerNameMr},
 
 *${AppConstants.mandalNameMr}* (गणेशोत्सव $yearMr) करिता आपण दिलेल्या बहुमूल्य वर्गणीबद्दल मनःपूर्वक धन्यवाद!
 
@@ -92,9 +88,71 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
 श्री गणरायाच्या कृपेने आपणास व आपल्या परिवारास सुख, समृद्धी व उत्तम आरोग्य लाभो हीच सदिच्छा.
 
 *गणपती बाप्पा मोरया!* 🙏''',
-      };
+    };
+  }
 
-      await Share.shareXFiles([XFile(file.path)], text: shareMessage);
+  Future<Uint8List> _renderReceiptPdf() async {
+    try {
+      final boundary = _receiptKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary != null) {
+        final image = await boundary.toImage(pixelRatio: 3.0);
+        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (byteData != null) {
+          return await ReceiptPdfGenerator.buildFromImage(byteData.buffer.asUint8List());
+        }
+      }
+    } catch (_) {
+      // Fallback to vector PDF if boundary capture fails
+    }
+    return ReceiptPdfGenerator.build(widget.receipt, mode: _langMode);
+  }
+
+  Future<void> _copyMessage() async {
+    final l10n = widget.controller.l10n;
+    await Clipboard.setData(ClipboardData(text: _buildShareMessage()));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.t(
+              'संदेश कॉपी झाला! WhatsApp मध्ये Paste करा.',
+              'Message copied! Paste it in WhatsApp.',
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _sharePdf() async {
+    final l10n = widget.controller.l10n;
+    setState(() => _busy = true);
+    try {
+      final message = _buildShareMessage();
+      // Android WhatsApp often ignores `text` when sharing PDFs, so auto-copy too!
+      await Clipboard.setData(ClipboardData(text: message));
+
+      final bytes = await _renderReceiptPdf();
+      final dir = await getTemporaryDirectory();
+      final revSuffix = widget.receipt.revision > 0 ? '-rev${widget.receipt.revision}' : '';
+      final file = File('${dir.path}/${widget.receipt.receiptNumber}$revSuffix-$_langMode.pdf');
+      await file.writeAsBytes(bytes);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 4),
+            content: Text(
+              l10n.t(
+                'संदेश कॉपी झाला आहे! WhatsApp मध्ये PDF पाठवताना Paste करा.',
+                'Message copied! Paste it into WhatsApp along with the PDF.',
+              ),
+            ),
+          ),
+        );
+      }
+
+      await Share.shareXFiles([XFile(file.path)], text: message);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -107,7 +165,7 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
   Future<void> _printPdf() async {
     setState(() => _busy = true);
     try {
-      final bytes = await ReceiptPdfGenerator.build(widget.receipt, mode: _langMode);
+      final bytes = await _renderReceiptPdf();
       await Printing.layoutPdf(onLayout: (_) async => bytes);
     } catch (e) {
       if (mounted) {
@@ -148,10 +206,12 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
             onSelectionChanged: (s) => setState(() => _langMode = s.first),
           ),
           const SizedBox(height: 16),
-          // Live pixel-aligned preview matching ReceiptPdfGenerator
+          // Live pixel-aligned preview wrapped in RepaintBoundary for 100% accurate Marathi PDF shaping
           Card(
             clipBehavior: Clip.antiAlias,
-            child: AspectRatio(
+            child: RepaintBoundary(
+              key: _receiptKey,
+              child: AspectRatio(
               aspectRatio: 1448 / 1086,
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -207,11 +267,11 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
                           ),
                         ),
                       ),
-                      // Donor Name
+                      // Donor Name (cleanly ABOVE red line)
                       Positioned(
-                        left: w * 0.235,
-                        top: h * 0.521,
-                        width: w * 0.560,
+                        left: w * 0.245,
+                        top: h * 0.498,
+                        width: w * 0.550,
                         child: Text(
                           payerText,
                           maxLines: 1,
@@ -223,11 +283,11 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
                           ),
                         ),
                       ),
-                      // Amount in Words
+                      // Amount in Words (cleanly ABOVE red line)
                       Positioned(
-                        left: w * 0.495,
-                        top: h * 0.583,
-                        width: w * 0.415,
+                        left: w * 0.505,
+                        top: h * 0.560,
+                        width: w * 0.405,
                         child: Text(
                           wordsText,
                           maxLines: 2,
@@ -264,6 +324,7 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
                 },
               ),
             ),
+            ),
           ),
           const SizedBox(height: 14),
           Text(
@@ -275,7 +336,13 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
           ElevatedButton.icon(
             onPressed: _busy ? null : _sharePdf,
             icon: const Icon(Icons.share_outlined),
-            label: Text(l10n.t('PDF शेअर करा', 'Share PDF')),
+            label: Text(l10n.t('PDF शेअर करा (संदेश आपोआप Copy)', 'Share PDF (auto-copies message)')),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _copyMessage,
+            icon: const Icon(Icons.copy_rounded),
+            label: Text(l10n.t('WhatsApp संदेश कॉपी करा', 'Copy WhatsApp message')),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(

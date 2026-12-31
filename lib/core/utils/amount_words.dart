@@ -76,9 +76,11 @@ class AmountWords {
     if (lakh > 0) parts.add('${_mrNumbers[lakh]} लाख');
     if (thousand > 0) parts.add('${_mrNumbers[thousand]} हजार');
     if (hundred > 0) {
-      parts.add(hundred == 1
-          ? 'एकशे'
-          : '${_mrNumbers[hundred]}शे');
+      if (hundred == 1 && n == 0) {
+        parts.add('शंभर');
+      } else {
+        parts.add(hundred == 1 ? 'एकशे' : '${_mrNumbers[hundred]}शे');
+      }
     }
     if (n > 0) parts.add(_mrNumbers[n]);
     return parts.join(' ');
