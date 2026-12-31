@@ -114,6 +114,8 @@ class ContributorService {
   }
 
   Future<void> delete(String id) async {
+    // Delete linked receipts and payments first to avoid FK constraint errors
+    await _client.from('contribution_payments').delete().eq('contributor_id', id);
     await _client.from('contributors').delete().eq('id', id);
   }
 }

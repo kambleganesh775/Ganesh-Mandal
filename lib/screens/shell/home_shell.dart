@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
@@ -185,9 +185,11 @@ class _HomeShellState extends State<HomeShell> {
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 68,
+        titleSpacing: 12,
         title: Row(
           children: [
-            const BrandLogo(size: 36),
+            const BrandLogo(size: 40),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -196,21 +198,28 @@ class _HomeShellState extends State<HomeShell> {
                 children: [
                   Text(
                     l10n.appName,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700),
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.15,
+                    ),
                   ),
-                  Text(
-                    ctrl.activeSeason != null
-                        ? '${l10n.t('उत्सव', 'Festival')} ${Formatters.seasonYearLabel(ctrl.activeSeason!.seasonYear, isEnglish: l10n.isEnglish)} · ${l10n.t('रजि. क्र. ${AppConstants.mandalRegMr}', 'Reg. ${AppConstants.mandalRegEn}')}'
-                        : l10n.t('रजि. क्र. ${AppConstants.mandalRegMr}',
-                            'Reg. No. ${AppConstants.mandalRegEn}'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.white.withValues(alpha: 0.78)),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      ctrl.activeSeason != null
+                          ? '${l10n.t('उत्सव', 'Festival')} ${Formatters.seasonYearLabel(ctrl.activeSeason!.seasonYear, isEnglish: l10n.isEnglish)} · ${l10n.t('रजि. क्र. ${AppConstants.mandalRegMr}', 'Reg. ${AppConstants.mandalRegEn}')}'
+                          : l10n.t('रजि. क्र. ${AppConstants.mandalRegMr}',
+                              'Reg. No. ${AppConstants.mandalRegEn}'),
+                      maxLines: 1,
+                      style: TextStyle(
+                          fontSize: 10.5,
+                          color: Colors.white.withValues(alpha: 0.82)),
+                    ),
                   ),
                 ],
               ),
@@ -219,15 +228,21 @@ class _HomeShellState extends State<HomeShell> {
         ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
             onPressed: () => ctrl.setLanguage(ctrl.isEnglish ? 'mr' : 'en'),
             child: Text(
               ctrl.isEnglish ? 'मराठी' : 'EN',
               style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.w700),
+                  color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ),
           IconButton(
             tooltip: l10n.navSettings,
+            visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.person_outline),
             onPressed: () {
               Navigator.push(

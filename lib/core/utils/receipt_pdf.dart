@@ -52,8 +52,8 @@ class ReceiptPdfGenerator {
             ),
             // Year (top crimson header, next to `वर्ष`)
             pw.Positioned(
-              left: _pageWidth * 0.868,
-              top: _pageHeight * 0.056,
+              left: _pageWidth * 0.872,
+              top: _pageHeight * 0.068,
               child: pw.Text(
                 yearText,
                 style: pw.TextStyle(
@@ -66,7 +66,7 @@ class ReceiptPdfGenerator {
             // Receipt Number (next to `पावती क्र.`)
             pw.Positioned(
               left: _pageWidth * 0.215,
-              top: _pageHeight * 0.448,
+              top: _pageHeight * 0.463,
               child: pw.Text(
                 receiptNoText,
                 style: pw.TextStyle(
@@ -79,7 +79,7 @@ class ReceiptPdfGenerator {
             // Date (next to `दिनांक :`)
             pw.Positioned(
               left: _pageWidth * 0.768,
-              top: _pageHeight * 0.448,
+              top: _pageHeight * 0.463,
               child: pw.Text(
                 dateText,
                 style: pw.TextStyle(
@@ -92,7 +92,7 @@ class ReceiptPdfGenerator {
             // Donor Name (between `श्री / श्रीमती` and `यांचेकडून`)
             pw.Positioned(
               left: _pageWidth * 0.235,
-              top: _pageHeight * 0.506,
+              top: _pageHeight * 0.521,
               child: pw.SizedBox(
                 width: _pageWidth * 0.560,
                 child: pw.Text(
@@ -109,7 +109,7 @@ class ReceiptPdfGenerator {
             // Amount in words (after `अक्षरी रुपये`)
             pw.Positioned(
               left: _pageWidth * 0.495,
-              top: _pageHeight * 0.568,
+              top: _pageHeight * 0.583,
               child: pw.SizedBox(
                 width: _pageWidth * 0.415,
                 child: pw.Text(

@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:csv/csv.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/financial_reports_pdf.dart';
 import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
 
@@ -21,6 +22,74 @@ class ReportsScreen extends StatefulWidget {
 
 class _ReportsScreenState extends State<ReportsScreen> {
   String _selectedMonth = 'all';
+  bool _busyPdf = false;
+
+  Future<void> _shareProfitLossPdf() async {
+    final ctrl = widget.controller;
+    final l10n = ctrl.l10n;
+    final year = ctrl.activeSeason?.seasonYear ?? DateTime.now().year;
+    final filteredPayments = ctrl.payments.where((p) {
+      if (_selectedMonth == 'all') return true;
+      return Formatters.isoDate(p.paymentDate).substring(0, 7) == _selectedMonth;
+    }).toList();
+    final filteredExpenses = ctrl.expenses.where((e) {
+      if (_selectedMonth == 'all') return true;
+      final key = e.expenseDate != null ? Formatters.isoDate(e.expenseDate!).substring(0, 7) : 'undated';
+      return key == _selectedMonth;
+    }).toList();
+
+    setState(() => _busyPdf = true);
+    try {
+      final bytes = await FinancialReportsPdf.buildProfitAndLoss(
+        seasonYear: year,
+        periodLabel: _selectedMonth == 'all'
+            ? l10n.t('संपूर्ण वर्ष', 'Full Year')
+            : (_selectedMonth == 'undated' ? l10n.t('दिनांक नाही', 'Undated') : _selectedMonth),
+        contributors: ctrl.contributors,
+        payments: filteredPayments,
+        expenses: filteredExpenses,
+        isEnglish: l10n.isEnglish,
+      );
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/mandal-profit-loss-$year.pdf');
+      await file.writeAsBytes(bytes);
+      await Share.shareXFiles([XFile(file.path)], text: 'Profit & Loss Report - $year');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => _busyPdf = false);
+    }
+  }
+
+  Future<void> _shareBalanceSheetPdf() async {
+    final ctrl = widget.controller;
+    final l10n = ctrl.l10n;
+    final year = ctrl.activeSeason?.seasonYear ?? DateTime.now().year;
+
+    setState(() => _busyPdf = true);
+    try {
+      final bytes = await FinancialReportsPdf.buildBalanceSheet(
+        seasonYear: year,
+        openingBalance: ctrl.openingBalance,
+        contributors: ctrl.contributors,
+        payments: ctrl.payments,
+        expenses: ctrl.expenses,
+        isEnglish: l10n.isEnglish,
+      );
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/mandal-balance-sheet-$year.pdf');
+      await file.writeAsBytes(bytes);
+      await Share.shareXFiles([XFile(file.path)], text: 'Balance Sheet - $year');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => _busyPdf = false);
+    }
+  }
 
   Future<void> _exportCsv() async {
     final ctrl = widget.controller;
@@ -211,6 +280,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ),
           const SizedBox(height: 18),
           ElevatedButton.icon(
+            onPressed: _busyPdf ? null : _shareProfitLossPdf,
+            icon: const Icon(Icons.assessment_outlined),
+            label: Text(l10n.t('नफा व तोटा PDF शेअर करा', 'Profit & Loss PDF')),
+          ),
+          const SizedBox(height: 10),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.wine),
+            onPressed: _busyPdf ? null : _shareBalanceSheetPdf,
+            icon: const Icon(Icons.account_balance_outlined),
+            label: Text(l10n.t('ताळेबंद (Balance Sheet) PDF', 'Balance Sheet PDF')),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
             onPressed: _exportCsv,
             icon: const Icon(Icons.download_outlined),
             label: Text(l10n.t('CSV रिपोर्ट शेअर / डाउनलोड', 'Export CSV report')),

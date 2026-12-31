@@ -76,4 +76,27 @@ class PaymentService {
     );
     return ContributionPayment.fromJson(Map<String, dynamic>.from(data as Map));
   }
+
+  /// Deletes a payment, its linked receipt, and subtracts the amount back from the contributor.
+  Future<void> deletePayment(ContributionPayment payment) async {
+    // 1. Delete linked receipt first (if any)
+    await _client.from('receipts').delete().eq('payment_id', payment.id);
+
+    // 2. Delete the payment entry
+    await _client.from('contribution_payments').delete().eq('id', payment.id);
+
+    // 3. Recompute contributor's paid_amount safely from remaining payments
+    final remaining = await _client
+        .from('contribution_payments')
+        .select('amount')
+        .eq('contributor_id', payment.contributorId);
+    final newPaid = remaining.fold<int>(
+      0,
+      (sum, row) => sum + ((row['amount'] as num?)?.toInt() ?? 0),
+    );
+    await _client
+        .from('contributors')
+        .update({'paid_amount': newPaid})
+        .eq('id', payment.contributorId);
+  }
 }

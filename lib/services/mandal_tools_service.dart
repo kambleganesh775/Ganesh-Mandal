@@ -223,4 +223,27 @@ class MandalToolsService {
   }
 
   Future<void> deleteInventory(String id) => _client.from('inventory_items').delete().eq('id', id);
+
+  // --- TEMPORARY Testing Helper: Clear all records for a season ---
+  Future<void> clearAllSeasonData(String seasonId) async {
+    // Delete in strict FK-safe order
+    await _client.from('receipts').delete().eq('season_id', seasonId);
+    await _client.from('contribution_payments').delete().eq('season_id', seasonId);
+    await _client.from('contributors').delete().eq('season_id', seasonId);
+    await _client.from('expenses').delete().eq('season_id', seasonId);
+    await _client.from('budgets').delete().eq('season_id', seasonId);
+    await _client.from('mandal_events').delete().eq('season_id', seasonId);
+    await _client.from('mandal_tasks').delete().eq('season_id', seasonId);
+    await _client.from('volunteers').delete().eq('season_id', seasonId);
+    await _client.from('inventory_items').delete().eq('season_id', seasonId);
+    try {
+      await _client.from('entry_history').delete().eq('season_id', seasonId);
+    } catch (_) {
+      // entry_history is append-only under default RLS; ignore if blocked
+    }
+    await _client
+        .from('festival_seasons')
+        .update({'receipt_seq': 0})
+        .eq('id', seasonId);
+  }
 }

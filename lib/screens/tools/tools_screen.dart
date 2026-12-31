@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config/app_permissions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../state/app_controller.dart';
 import '../contributions/payments_list_screen.dart';
@@ -12,6 +13,7 @@ import 'operations_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'upi_screen.dart';
+import 'users_permissions_screen.dart';
 
 class ToolsScreen extends StatelessWidget {
   const ToolsScreen({super.key, required this.controller});
@@ -81,26 +83,33 @@ class ToolsScreen extends StatelessWidget {
               () => push(PaymentsListScreen(controller: controller))),
           navTile(Icons.schedule_outlined, l10n.t('बाकी वर्गणी', 'Pending contributions'),
               () => push(DuesScreen(controller: controller))),
-          navTile(Icons.bar_chart_rounded, l10n.t('आर्थिक अहवाल', 'Financial reports'),
-              () => push(ReportsScreen(controller: controller))),
-          navTile(Icons.pie_chart_outline, l10n.t('अंदाजपत्रक', 'Budget'),
-              () => push(BudgetScreen(controller: controller))),
+          if (controller.hasPermission(AppPermissions.viewReports))
+            navTile(Icons.bar_chart_rounded, l10n.t('आर्थिक अहवाल', 'Financial reports'),
+                () => push(ReportsScreen(controller: controller))),
+          if (controller.hasPermission(AppPermissions.manageBudgets))
+            navTile(Icons.pie_chart_outline, l10n.t('अंदाजपत्रक', 'Budget'),
+                () => push(BudgetScreen(controller: controller))),
           navTile(Icons.qr_code_2_rounded, l10n.t('पेमेंट QR', 'UPI QR'),
               () => push(UpiScreen(controller: controller))),
         ]),
         section(l10n.t('उत्सवाचे नियोजन', 'Festival planning'), [
           navTile(Icons.groups_outlined, l10n.t('मंडळ सदस्य', 'Committee members'),
               () => push(MembersScreen(controller: controller))),
-          navTile(Icons.event_outlined, l10n.t('कार्यक्रम', 'Events'),
-              () => push(OperationsScreen(controller: controller, kind: OperationKind.events))),
-          navTile(Icons.check_box_outlined, l10n.t('कामे', 'Tasks'),
-              () => push(OperationsScreen(controller: controller, kind: OperationKind.tasks))),
-          navTile(Icons.person_outline, l10n.t('कार्यकर्ते', 'Volunteers'),
-              () => push(OperationsScreen(controller: controller, kind: OperationKind.volunteers))),
-          navTile(Icons.inventory_2_outlined, l10n.t('साहित्य', 'Inventory'),
-              () => push(OperationsScreen(controller: controller, kind: OperationKind.inventory))),
+          if (controller.hasPermission(AppPermissions.manageOperations)) ...[
+            navTile(Icons.event_outlined, l10n.t('कार्यक्रम', 'Events'),
+                () => push(OperationsScreen(controller: controller, kind: OperationKind.events))),
+            navTile(Icons.check_box_outlined, l10n.t('कामे', 'Tasks'),
+                () => push(OperationsScreen(controller: controller, kind: OperationKind.tasks))),
+            navTile(Icons.person_outline, l10n.t('कार्यकर्ते', 'Volunteers'),
+                () => push(OperationsScreen(controller: controller, kind: OperationKind.volunteers))),
+            navTile(Icons.inventory_2_outlined, l10n.t('साहित्य', 'Inventory'),
+                () => push(OperationsScreen(controller: controller, kind: OperationKind.inventory))),
+          ],
         ]),
         section(l10n.t('खाते आणि नोंदी', 'Account and records'), [
+          if (controller.isAdmin)
+            navTile(Icons.admin_panel_settings_outlined, l10n.t('Users आणि Permissions', 'Users & Permissions'),
+                () => push(UsersPermissionsScreen(controller: controller))),
           navTile(Icons.history_rounded, l10n.t('बदलांचा इतिहास', 'Change history'),
               () => push(HistoryScreen(controller: controller))),
           navTile(Icons.settings_outlined, l10n.t('सेटिंग्ज', 'Settings'),

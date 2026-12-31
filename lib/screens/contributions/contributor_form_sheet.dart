@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
@@ -7,6 +7,7 @@ import '../../core/utils/validators.dart';
 import '../../models/contributor.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/paired_name_fields.dart';
+import '../receipts/receipt_preview_screen.dart';
 
 class ContributorFormSheet extends StatefulWidget {
   const ContributorFormSheet({
@@ -29,6 +30,7 @@ class ContributorFormSheet extends StatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppTheme.background,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -52,8 +54,13 @@ class _ContributorFormSheetState extends State<ContributorFormSheet> {
   late final TextEditingController _phoneCtrl;
   late final TextEditingController _goalCtrl;
   late final TextEditingController _customCatCtrl;
+  final _paidNowCtrl = TextEditingController();
   late String _category;
   late bool _isCommittee;
+  bool _recordPaymentNow = false;
+  String _paymentMode = 'cash';
+  DateTime _paymentDate = DateTime.now();
+  bool _upiConfirmed = false;
   bool _saving = false;
   String? _error;
 
@@ -77,7 +84,18 @@ class _ContributorFormSheetState extends State<ContributorFormSheet> {
     _phoneCtrl.dispose();
     _goalCtrl.dispose();
     _customCatCtrl.dispose();
+    _paidNowCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickPaymentDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _paymentDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _paymentDate = picked);
   }
 
   Future<void> _save() async {
@@ -104,7 +122,33 @@ class _ContributorFormSheetState extends State<ContributorFormSheet> {
       final phone = Validators.normalizePhone(_phoneCtrl.text);
 
       if (widget.existing == null) {
-        await widget.controller.contributorService.create(
+        final expectedAmt = int.parse(_goalCtrl.text.trim());
+        int? paidNow;
+        if (_recordPaymentNow) {
+          paidNow = int.tryParse(_paidNowCtrl.text.trim());
+          if (paidNow == null || paidNow <= 0 || paidNow > expectedAmt) {
+            setState(() {
+              _error = l10n.t(
+                'जमा रक्कम 1 ते अपेक्षित वर्गणीच्या दरम्यान असावी.',
+                'Paid amount must be between 1 and expected contribution.',
+              );
+              _saving = false;
+            });
+            return;
+          }
+          if (_paymentMode == 'upi' && !_upiConfirmed) {
+            setState(() {
+              _error = l10n.t(
+                'कृपया रक्कम जमा झाल्याची खात्री करा.',
+                'Please confirm that UPI payment was received.',
+              );
+              _saving = false;
+            });
+            return;
+          }
+        }
+
+        final created = await widget.controller.contributorService.create(
           seasonId: seasonId,
           nameMr: finalMr,
           nameEn: finalEn,
@@ -114,6 +158,32 @@ class _ContributorFormSheetState extends State<ContributorFormSheet> {
           expectedAmount: expected,
           isCommitteeMember: _isCommittee,
         );
+
+        if (_recordPaymentNow && paidNow != null) {
+          final receipt = await widget.controller.paymentService.recordPayment(
+            seasonId: seasonId,
+            contributorId: created.id,
+            payerNameMr: finalMr,
+            payerNameEn: finalEn,
+            amount: paidNow,
+            paymentMode: _paymentMode,
+            paymentDate: _paymentDate,
+          );
+          await widget.controller.refreshSeasonData();
+          if (mounted) {
+            final navigator = Navigator.of(context);
+            navigator.pop();
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => ReceiptPreviewScreen(
+                  controller: widget.controller,
+                  receipt: receipt,
+                ),
+              ),
+            );
+          }
+          return;
+        }
       } else {
         await widget.controller.contributorService.update(
           before: widget.existing!,
@@ -143,13 +213,15 @@ class _ContributorFormSheetState extends State<ContributorFormSheet> {
         .where((c) => c.key != 'unclassified' || _category == 'unclassified')
         .toList();
 
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
-      ),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 20,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
+        ),
       child: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -240,6 +312,76 @@ class _ContributorFormSheetState extends State<ContributorFormSheet> {
                 title: Text(l10n.t('मंडळ सदस्य म्हणून नोंद करा', 'Include in committee member list')),
                 onChanged: (v) => setState(() => _isCommittee = v ?? false),
               ),
+              if (!isEdit) ...[
+                const Divider(height: 16),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _recordPaymentNow,
+                  title: Text(
+                    l10n.t('आत्ताच भरणा नोंदवा व पावती तयार करा', 'Record payment & issue receipt now'),
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppTheme.wine),
+                  ),
+                  onChanged: (v) {
+                    setState(() {
+                      _recordPaymentNow = v;
+                      if (v && _paidNowCtrl.text.trim().isEmpty && _goalCtrl.text.trim().isNotEmpty) {
+                        _paidNowCtrl.text = _goalCtrl.text.trim();
+                      }
+                    });
+                  },
+                ),
+                if (_recordPaymentNow) ...[
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _paidNowCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: l10n.t('आत्ता जमा रक्कम ₹', 'Amount paid now ₹'),
+                    ),
+                    validator: (v) {
+                      if (!_recordPaymentNow) return null;
+                      final goal = int.tryParse(_goalCtrl.text.trim());
+                      return Validators.positiveAmount(
+                        v,
+                        isEnglish: l10n.isEnglish,
+                        maxAllowed: goal,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: _paymentMode,
+                    decoration: InputDecoration(labelText: l10n.t('भरणा पद्धत', 'Payment method')),
+                    items: AppConstants.contributionModes
+                        .map((m) => DropdownMenuItem(
+                              value: m.key,
+                              child: Text(m.label(isEnglish: l10n.isEnglish)),
+                            ))
+                        .toList(),
+                    onChanged: (v) => setState(() => _paymentMode = v ?? 'cash'),
+                  ),
+                  if (_paymentMode == 'upi')
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _upiConfirmed,
+                      title: Text(
+                        l10n.t(
+                          'मंडळाच्या खात्यात रक्कम जमा झाल्याची खात्री केली आहे.',
+                          'I verified that the mandal received this amount.',
+                        ),
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                      onChanged: (v) => setState(() => _upiConfirmed = v ?? false),
+                    ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _pickPaymentDate,
+                    icon: const Icon(Icons.calendar_today, size: 17),
+                    label: Text('${l10n.t('दिनांक', 'Date')}: ${Formatters.shortDate(_paymentDate)}'),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ],
               if (_error != null) ...[
                 Text(_error!, style: const TextStyle(color: AppTheme.bad, fontSize: 13)),
                 const SizedBox(height: 8),
@@ -262,7 +404,13 @@ class _ContributorFormSheetState extends State<ContributorFormSheet> {
                               width: 18,
                               child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                             )
-                          : Text(l10n.save),
+                          : Text(
+                              !isEdit && _recordPaymentNow
+                                  ? l10n.t('जतन व पावती', 'Save & receipt')
+                                  : l10n.save,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                     ),
                   ),
                 ],
@@ -270,6 +418,7 @@ class _ContributorFormSheetState extends State<ContributorFormSheet> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

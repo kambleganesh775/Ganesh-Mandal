@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/config/app_constants.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/auth/pending_approval_screen.dart';
 import 'screens/shell/home_shell.dart';
 import 'state/app_controller.dart';
 import 'widgets/brand_logo.dart';
@@ -63,9 +64,13 @@ class _MandalAppState extends State<MandalApp> {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          home: ctrl.isSignedIn
-              ? HomeShell(controller: ctrl)
-              : LoginScreen(controller: ctrl),
+          home: !ctrl.isSignedIn
+              ? LoginScreen(controller: ctrl)
+              : (ctrl.isLoading && ctrl.profile == null)
+                  ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+                  : ctrl.isApproved
+                      ? HomeShell(controller: ctrl)
+                      : PendingApprovalScreen(controller: ctrl),
         );
       },
     );

@@ -1,7 +1,4 @@
-﻿import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
@@ -29,6 +26,7 @@ class ExpenseFormSheet extends StatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppTheme.background,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -49,9 +47,6 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
   late String _category;
   late String _mode;
   DateTime? _date;
-  Uint8List? _pickedBytes;
-  String? _pickedExt;
-  bool _removeExistingBill = false;
   bool _saving = false;
   String? _error;
 
@@ -73,32 +68,6 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
     _mrCtrl.dispose();
     _amountCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickBill(ImageSource source) async {
-    final l10n = widget.controller.l10n;
-    try {
-      final picker = ImagePicker();
-      final file = await picker.pickImage(source: source, imageQuality: 80, maxWidth: 1600);
-      if (file == null) return;
-      final bytes = await file.readAsBytes();
-      if (bytes.length > AppConstants.maxBillBytes) {
-        setState(() => _error = l10n.t(
-              'JPG, PNG किंवा WebP फोटो २ MB पर्यंत निवडा.',
-              'Choose a JPG, PNG or WebP image up to 2 MB.',
-            ));
-        return;
-      }
-      final ext = file.name.contains('.') ? file.name.split('.').last : 'jpg';
-      setState(() {
-        _pickedBytes = bytes;
-        _pickedExt = ext;
-        _removeExistingBill = false;
-        _error = null;
-      });
-    } catch (e) {
-      setState(() => _error = e.toString());
-    }
   }
 
   Future<void> _pickDate() async {
@@ -129,20 +98,6 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
     });
 
     try {
-      String? billPath = widget.existing?.billStoragePath;
-      if (_pickedBytes != null) {
-        billPath = await widget.controller.storageService.uploadBillImage(
-          seasonId: seasonId,
-          bytes: _pickedBytes!,
-          extension: _pickedExt ?? 'jpg',
-        );
-      } else if (_removeExistingBill) {
-        if (billPath != null && billPath.isNotEmpty) {
-          await widget.controller.storageService.deleteBillImage(billPath);
-        }
-        billPath = null;
-      }
-
       final finalMr = mr.isNotEmpty ? mr : en;
       final finalEn = en.isNotEmpty ? en : mr;
       final amount = int.parse(_amountCtrl.text.trim());
@@ -156,7 +111,6 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
           category: _category,
           paymentMode: _mode,
           expenseDate: _date,
-          billStoragePath: billPath,
         );
       } else {
         await widget.controller.expenseService.update(
@@ -167,7 +121,7 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
           category: _category,
           paymentMode: _mode,
           expenseDate: _date,
-          billStoragePath: billPath,
+          billStoragePath: widget.existing!.billStoragePath,
         );
       }
 
@@ -185,13 +139,15 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
     final l10n = widget.controller.l10n;
     final isEdit = widget.existing != null;
 
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
-      ),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 20,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
+        ),
       child: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -250,45 +206,6 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
                 icon: const Icon(Icons.calendar_today, size: 17),
                 label: Text('${l10n.t('दिनांक', 'Date')}: ${_date != null ? Formatters.shortDate(_date) : '-'}'),
               ),
-              const SizedBox(height: 12),
-              Text(
-                l10n.t('बिल फोटो (ऐच्छिक, कमाल 2 MB)', 'Bill photo (optional, max 2 MB)'),
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.muted),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _pickBill(ImageSource.camera),
-                      icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                      label: Text(l10n.t('कॅमेरा', 'Camera')),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _pickBill(ImageSource.gallery),
-                      icon: const Icon(Icons.photo_library_outlined, size: 18),
-                      label: Text(l10n.t('गॅलरी', 'Gallery')),
-                    ),
-                  ),
-                ],
-              ),
-              if (_pickedBytes != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.t('नवीन बिल फोटो निवडला आहे.', 'New bill photo selected.'),
-                  style: const TextStyle(color: AppTheme.good, fontSize: 12),
-                ),
-              ],
-              if (isEdit && widget.existing!.hasBill && _pickedBytes == null)
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _removeExistingBill,
-                  title: Text(l10n.t('जुना बिल फोटो काढा', 'Remove existing bill photo')),
-                  onChanged: (v) => setState(() => _removeExistingBill = v ?? false),
-                ),
               if (_error != null) ...[
                 const SizedBox(height: 8),
                 Text(_error!, style: const TextStyle(color: AppTheme.bad, fontSize: 13)),
@@ -320,6 +237,7 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

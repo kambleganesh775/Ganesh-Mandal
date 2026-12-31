@@ -45,7 +45,56 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
       final revSuffix = widget.receipt.revision > 0 ? '-rev${widget.receipt.revision}' : '';
       final file = File('${dir.path}/${widget.receipt.receiptNumber}$revSuffix-$_langMode.pdf');
       await file.writeAsBytes(bytes);
-      await Share.shareXFiles([XFile(file.path)], text: widget.receipt.receiptNumber);
+
+      final r = widget.receipt;
+      final dateStr = Formatters.shortDate(r.paymentDate);
+      final amountMr = Formatters.toDevanagariDigits(Formatters.rupees(r.amount));
+      final amountEn = Formatters.rupees(r.amount);
+      final modeMr = AppConstants.paymentModeLabel(r.paymentMode, isEnglish: false);
+      final modeEn = AppConstants.paymentModeLabel(r.paymentMode, isEnglish: true);
+      final yearMr = Formatters.seasonYearLabel(r.seasonYear, isEnglish: false);
+
+      final shareMessage = switch (_langMode) {
+        'en' => '''🙏 Dear ${r.payerNameEn},
+
+Thank you for your generous contribution towards *${AppConstants.mandalNameEn}* (Ganeshotsav ${r.seasonYear})!
+
+🧾 *Receipt No.:* ${r.receiptNumber}
+💰 *Amount:* $amountEn
+💳 *Mode:* $modeEn
+📅 *Date:* $dateStr
+
+Please find your official receipt PDF attached.
+May Lord Ganesha bless you and your family with happiness, health, and prosperity.
+
+*Ganpati Bappa Morya!* 🙏''',
+        'both' => '''🙏 नमस्कार ${r.payerNameMr} (${r.payerNameEn}),
+
+*${AppConstants.mandalNameMr}* (गणेशोत्सव $yearMr) करिता दिलेल्या बहुमूल्य वर्गणीबद्दल मनःपूर्वक धन्यवाद!
+
+🧾 *पावती क्र. / Receipt No.:* ${r.receiptNumber}
+💰 *रक्कम / Amount:* $amountEn
+💳 *पद्धत / Mode:* $modeMr / $modeEn
+📅 *दिनांक / Date:* $dateStr
+
+आपली अधिकृत वर्गणी पावती (PDF) सोबत जोडली आहे.
+*गणपती बाप्पा मोरया!* 🙏''',
+        _ => '''🙏 नमस्कार ${r.payerNameMr},
+
+*${AppConstants.mandalNameMr}* (गणेशोत्सव $yearMr) करिता आपण दिलेल्या बहुमूल्य वर्गणीबद्दल मनःपूर्वक धन्यवाद!
+
+🧾 *पावती क्र.:* ${r.receiptNumber}
+💰 *रक्कम:* $amountMr
+💳 *भरणा पद्धत:* $modeMr
+📅 *दिनांक:* $dateStr
+
+आपली अधिकृत वर्गणी पावती (PDF) सोबत जोडली आहे.
+श्री गणरायाच्या कृपेने आपणास व आपल्या परिवारास सुख, समृद्धी व उत्तम आरोग्य लाभो हीच सदिच्छा.
+
+*गणपती बाप्पा मोरया!* 🙏''',
+      };
+
+      await Share.shareXFiles([XFile(file.path)], text: shareMessage);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -121,8 +170,8 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
                       ),
                       // Year
                       Positioned(
-                        left: w * 0.868,
-                        top: h * 0.056,
+                        left: w * 0.872,
+                        top: h * 0.068,
                         child: Text(
                           yearText,
                           style: TextStyle(
@@ -135,7 +184,7 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
                       // Receipt No
                       Positioned(
                         left: w * 0.215,
-                        top: h * 0.448,
+                        top: h * 0.463,
                         child: Text(
                           r.receiptNumber,
                           style: TextStyle(
@@ -148,7 +197,7 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
                       // Date
                       Positioned(
                         left: w * 0.768,
-                        top: h * 0.448,
+                        top: h * 0.463,
                         child: Text(
                           Formatters.shortDate(r.paymentDate),
                           style: TextStyle(
@@ -161,7 +210,7 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
                       // Donor Name
                       Positioned(
                         left: w * 0.235,
-                        top: h * 0.506,
+                        top: h * 0.521,
                         width: w * 0.560,
                         child: Text(
                           payerText,
@@ -177,7 +226,7 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
                       // Amount in Words
                       Positioned(
                         left: w * 0.495,
-                        top: h * 0.568,
+                        top: h * 0.583,
                         width: w * 0.415,
                         child: Text(
                           wordsText,

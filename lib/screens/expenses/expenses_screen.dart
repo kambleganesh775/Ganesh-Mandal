@@ -1,7 +1,7 @@
-﻿import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
+import '../../core/config/app_permissions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/expense.dart';
@@ -14,43 +14,6 @@ class ExpensesScreen extends StatelessWidget {
   const ExpensesScreen({super.key, required this.controller});
 
   final AppController controller;
-
-  Future<void> _showBillDialog(BuildContext context, Expense expense) async {
-    final l10n = controller.l10n;
-    if (!expense.hasBill) return;
-    try {
-      final url = await controller.storageService
-          .createSignedBillUrl(expense.billStoragePath!);
-      if (!context.mounted) return;
-      showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(expense.displayName(isEnglish: l10n.isEnglish)),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 420),
-            child: CachedNetworkImage(
-              imageUrl: url,
-              placeholder: (_, __) =>
-                  const Center(child: CircularProgressIndicator()),
-              errorWidget: (_, __, ___) => Text(
-                l10n.t(
-                    'बिल फोटो उघडता आला नाही.', 'Unable to load bill image.'),
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx), child: Text(l10n.close)),
-          ],
-        ),
-      );
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    }
-  }
 
   Future<void> _confirmDelete(BuildContext context, Expense expense) async {
     final l10n = controller.l10n;
@@ -128,14 +91,15 @@ class ExpensesScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                ElevatedButton.icon(
-                  onPressed: () =>
-                      ExpenseFormSheet.show(context, controller: controller),
-                  style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(120, 44)),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(l10n.t('खर्च जोडा', 'Add expense')),
-                ),
+                if (controller.hasPermission(AppPermissions.manageExpenses))
+                  ElevatedButton.icon(
+                    onPressed: () =>
+                        ExpenseFormSheet.show(context, controller: controller),
+                    style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(120, 44)),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(l10n.t('खर्च जोडा', 'Add expense')),
+                  ),
               ],
             ),
           ),
@@ -211,34 +175,32 @@ class ExpensesScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          const Divider(height: 1),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              if (e.hasBill)
-                                TextButton.icon(
-                                  onPressed: () => _showBillDialog(context, e),
-                                  icon: const Icon(Icons.image_outlined,
-                                      size: 16),
-                                  label: Text(l10n.t('बिल पाहा', 'View bill')),
-                                ),
-                              TextButton(
-                                onPressed: () => ExpenseFormSheet.show(
-                                  context,
-                                  controller: controller,
-                                  existing: e,
-                                ),
-                                child: Text(l10n.edit),
-                              ),
-                              TextButton(
-                                onPressed: () => _confirmDelete(context, e),
-                                child: Text(l10n.delete,
-                                    style:
-                                        const TextStyle(color: AppTheme.bad)),
-                              ),
-                            ],
-                          ),
+                          if (controller.hasPermission(AppPermissions.manageExpenses) ||
+                              controller.hasPermission(AppPermissions.deleteRecords)) ...[
+                            const SizedBox(height: 8),
+                            const Divider(height: 1),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                if (controller.hasPermission(AppPermissions.manageExpenses))
+                                  TextButton(
+                                    onPressed: () => ExpenseFormSheet.show(
+                                      context,
+                                      controller: controller,
+                                      existing: e,
+                                    ),
+                                    child: Text(l10n.edit),
+                                  ),
+                                if (controller.hasPermission(AppPermissions.deleteRecords))
+                                  TextButton(
+                                    onPressed: () => _confirmDelete(context, e),
+                                    child: Text(l10n.delete,
+                                        style:
+                                            const TextStyle(color: AppTheme.bad)),
+                                  ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),

@@ -18,6 +18,7 @@ import '../services/expense_service.dart';
 import '../services/mandal_tools_service.dart';
 import '../services/payment_service.dart';
 import '../services/season_service.dart';
+import '../services/user_management_service.dart';
 
 /// Central application state backed exclusively by live Supabase data.
 class AppController extends ChangeNotifier {
@@ -28,7 +29,8 @@ class AppController extends ChangeNotifier {
         paymentService = PaymentService(),
         expenseService = ExpenseService(),
         toolsService = MandalToolsService(),
-        storageService = StorageService() {
+        storageService = StorageService(),
+        userManagementService = UserManagementService() {
     _authSub = auth.onAuthStateChange.listen((data) {
       if (data.event == AuthChangeEvent.signedIn ||
           data.event == AuthChangeEvent.tokenRefreshed) {
@@ -49,6 +51,7 @@ class AppController extends ChangeNotifier {
   final ExpenseService expenseService;
   final MandalToolsService toolsService;
   final StorageService storageService;
+  final UserManagementService userManagementService;
 
   StreamSubscription<AuthState>? _authSub;
   RealtimeChannel? _realtimeChannel;
@@ -82,6 +85,9 @@ class AppController extends ChangeNotifier {
   List<EntryHistoryItem> history = [];
 
   bool get isSignedIn => auth.currentSession != null;
+  bool get isApproved => profile?.isApproved ?? false;
+  bool get isAdmin => profile?.isAdmin ?? false;
+  bool hasPermission(String key) => profile?.hasPermission(key) ?? false;
 
   // Computed financial totals strictly from live DB records
   int get totalTarget => contributors.fold(0, (s, c) => s + c.expectedAmount);
@@ -127,6 +133,10 @@ class AppController extends ChangeNotifier {
       if (profile != null && (profile!.preferredLanguage == 'mr' || profile!.preferredLanguage == 'en')) {
         _languageCode = profile!.preferredLanguage;
       }
+      // Do NOT query Mandal records until Admin approves this user!
+      if (!(profile?.isApproved ?? false)) {
+        return;
+      }
       settings = await toolsService.fetchSettings();
       seasons = await seasonsService.fetchSeasons();
       activeSeason = seasons.isEmpty
@@ -143,6 +153,11 @@ class AppController extends ChangeNotifier {
       isLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<void> refreshProfileAndAccess() async {
+    _initializedForUser = false;
+    await initializeSignedInUser();
   }
 
   Future<void> refreshAll() async {

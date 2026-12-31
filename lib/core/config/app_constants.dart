@@ -13,6 +13,10 @@ class AppConstants {
   static const int maxBillBytes = 2 * 1024 * 1024; // 2 MB
   static const int maxAmount = 99999999;
 
+  /// TEMPORARY testing flag: shows "Clear all entries" in Settings.
+  /// Set to `false` when testing is finished to hide the option completely.
+  static const bool enableTestingResetData = true;
+
   /// Contributor categories: (key, Marathi label, English label)
   static const List<CategoryOption> contributorCategories = [
     CategoryOption('resident', 'रहिवासी', 'Resident'),

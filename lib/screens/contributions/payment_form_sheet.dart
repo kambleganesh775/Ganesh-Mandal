@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
@@ -31,6 +31,7 @@ class PaymentFormSheet extends StatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppTheme.background,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -198,13 +199,15 @@ class _PaymentFormSheetState extends State<PaymentFormSheet> {
     final eligible = _eligibleContributors;
     final isEdit = widget.editingPayment != null;
 
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
-      ),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 20,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
+        ),
       child: SingleChildScrollView(
         child: eligible.isEmpty
             ? Column(
@@ -344,7 +347,9 @@ class _PaymentFormSheetState extends State<PaymentFormSheet> {
                                 : Text(
                                     isEdit
                                         ? l10n.save
-                                        : l10n.t('पावती तयार करा', 'Save & issue receipt'),
+                                        : l10n.t('पावती तयार करा', 'Save & receipt'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                           ),
                         ),
@@ -353,6 +358,7 @@ class _PaymentFormSheetState extends State<PaymentFormSheet> {
                   ],
                 ),
               ),
+      ),
       ),
     );
   }

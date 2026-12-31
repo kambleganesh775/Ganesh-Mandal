@@ -1,6 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
+import '../../core/config/app_permissions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
@@ -17,6 +18,39 @@ class PaymentsListScreen extends StatelessWidget {
 
   final AppController controller;
   final String? filterContributorId;
+
+  Future<void> _confirmDelete(BuildContext context, dynamic payment) async {
+    final l10n = controller.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.delete, style: const TextStyle(color: AppTheme.bad)),
+        content: Text(
+          l10n.t(
+            'ही भरणा नोंद आणि तिची पावती कायमची काढायची आहे का? वर्गणीदाराची बाकी रक्कम आपोआप अपडेट होईल.',
+            'Delete this payment entry and its receipt? The contributor pending balance will update automatically.',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.bad),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await controller.paymentService.deletePayment(payment);
+      await controller.refreshSeasonData();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,15 +132,16 @@ class PaymentsListScreen extends StatelessWidget {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                TextButton(
-                                  onPressed: () => PaymentFormSheet.show(
-                                    context,
-                                    controller: controller,
-                                    editingPayment: p,
+                                if (controller.hasPermission(AppPermissions.recordPayments))
+                                  TextButton(
+                                    onPressed: () => PaymentFormSheet.show(
+                                      context,
+                                      controller: controller,
+                                      editingPayment: p,
+                                    ),
+                                    child: Text(l10n.edit),
                                   ),
-                                  child: Text(l10n.edit),
-                                ),
-                                if (receipt != null)
+                                if (receipt != null && controller.hasPermission(AppPermissions.viewReceipts))
                                   TextButton(
                                     onPressed: () => Navigator.push(
                                       context,
@@ -118,6 +153,11 @@ class PaymentsListScreen extends StatelessWidget {
                                       ),
                                     ),
                                     child: Text(l10n.t('पावती', 'Receipt')),
+                                  ),
+                                if (controller.hasPermission(AppPermissions.deleteRecords))
+                                  TextButton(
+                                    onPressed: () => _confirmDelete(context, p),
+                                    child: Text(l10n.delete, style: const TextStyle(color: AppTheme.bad)),
                                   ),
                               ],
                             ),

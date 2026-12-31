@@ -1,9 +1,13 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
+import '../../core/config/app_constants.dart';
+import '../../core/config/app_permissions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
+import 'about_legal_screen.dart';
 import 'upi_screen.dart';
+import 'users_permissions_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.controller});
@@ -79,6 +83,55 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _confirmClearAllData(BuildContext context) async {
+    final l10n = controller.l10n;
+    final season = controller.activeSeason;
+    if (season == null) return;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          l10n.t('सर्व नोंदी काढायच्या का? (Testing)', 'Delete all entries? (Testing)'),
+          style: const TextStyle(color: AppTheme.bad),
+        ),
+        content: Text(
+          l10n.t(
+            'उत्सव वर्ष ${season.seasonYear} मधील सर्व वर्गणीदार, भरणा नोंदी, पावत्या, खर्च, अंदाजपत्रक आणि कार्यक्रम कायमचे delete होतील आणि पावती क्रमांक पुन्हा 0001 पासून सुरू होईल.',
+            'All contributors, payments, receipts, expenses, budgets, and events for ${season.seasonYear} will be permanently deleted, and receipt numbering will reset to 0001.',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.bad),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.t('सर्व Delete करा', 'Delete all')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    try {
+      await controller.toolsService.clearAllSeasonData(season.id);
+      await controller.refreshAll();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.t('सर्व नोंदी यशस्वीरीत्या delete झाल्या.', 'All entries deleted successfully.'),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = controller.l10n;
@@ -129,32 +182,58 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.qr_code_2_rounded,
-                      color: AppTheme.accent),
-                  title: Text(l10n.t('UPI तपशील', 'UPI details'),
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(
-                    controller.settings.upiId.isNotEmpty
-                        ? controller.settings.upiId
-                        : l10n.t('सेट केलेले नाही', 'Not configured'),
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => UpiScreen(controller: controller)),
+              if (controller.isAdmin) ...[
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.admin_panel_settings_outlined,
+                        color: AppTheme.wine),
+                    title: Text(
+                      l10n.t('Users आणि Permissions', 'Users & Permissions'),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      l10n.t('नवीन users मंजूर करा आणि permissions द्या',
+                          'Approve users and manage permissions'),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              UsersPermissionsScreen(controller: controller)),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              ElevatedButton.icon(
-                onPressed: () => _startNewSeason(context),
-                icon: const Icon(Icons.archive_outlined),
-                label: Text(l10n.t(
-                    'नवीन उत्सव वर्ष सुरू करा', 'Start new festival year')),
-              ),
+                const SizedBox(height: 14),
+              ],
+              if (controller.hasPermission(AppPermissions.manageSettings)) ...[
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.qr_code_2_rounded,
+                        color: AppTheme.accent),
+                    title: Text(l10n.t('UPI तपशील', 'UPI details'),
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(
+                      controller.settings.upiId.isNotEmpty
+                          ? controller.settings.upiId
+                          : l10n.t('सेट केलेले नाही', 'Not configured'),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => UpiScreen(controller: controller)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ElevatedButton.icon(
+                  onPressed: () => _startNewSeason(context),
+                  icon: const Icon(Icons.archive_outlined),
+                  label: Text(l10n.t(
+                      'नवीन उत्सव वर्ष सुरू करा', 'Start new festival year')),
+                ),
+              ],
               if (archived.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 Text(
@@ -177,7 +256,39 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ],
+              const SizedBox(height: 14),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.policy_outlined, color: AppTheme.wine),
+                  title: Text(
+                    l10n.t('Privacy Policy, Terms & Developer', 'Privacy Policy, Terms & Developer'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    l10n.t('अटी, गोपनीयता धोरण व संपर्क माहिती', 'Legal info, disclaimer & developer contact'),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => AboutLegalScreen(controller: controller)),
+                  ),
+                ),
+              ),
               const SizedBox(height: 22),
+              if (AppConstants.enableTestingResetData && controller.isAdmin) ...[
+                OutlinedButton.icon(
+                  onPressed: () => _confirmClearAllData(context),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppTheme.bad),
+                  ),
+                  icon: const Icon(Icons.delete_forever_outlined, color: AppTheme.bad),
+                  label: Text(
+                    l10n.t('सर्व नोंदी Delete करा (Testing)', 'Clear all entries (Testing)'),
+                    style: const TextStyle(color: AppTheme.bad),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               OutlinedButton.icon(
                 onPressed: () async {
                   await controller.auth.signOut();
