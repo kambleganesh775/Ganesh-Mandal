@@ -8,7 +8,6 @@ import '../members/members_screen.dart';
 import '../reports/reports_screen.dart';
 import 'budget_screen.dart';
 import 'dues_screen.dart';
-import 'history_screen.dart';
 import 'operations_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
@@ -110,8 +109,6 @@ class ToolsScreen extends StatelessWidget {
           if (controller.isAdmin)
             navTile(Icons.admin_panel_settings_outlined, l10n.t('Users आणि Permissions', 'Users & Permissions'),
                 () => push(UsersPermissionsScreen(controller: controller))),
-          navTile(Icons.history_rounded, l10n.t('बदलांचा इतिहास', 'Change history'),
-              () => push(HistoryScreen(controller: controller))),
           navTile(Icons.settings_outlined, l10n.t('सेटिंग्ज', 'Settings'),
               () => push(SettingsScreen(controller: controller))),
         ]),

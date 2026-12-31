@@ -3,12 +3,36 @@ class MarathiTranslit {
   MarathiTranslit._();
 
   static const Map<String, String> _wordMap = {
-    'omkar': 'ओंकार', 'sanjay': 'संजय', 'vinod': 'विनोद', 'abhay': 'अभय',
+    // Common Maharashtrian first names
+    'ganesh': 'गणेश', 'dilip': 'दिलीप', 'dileep': 'दिलीप', 'omkar': 'ओंकार',
+    'sanjay': 'संजय', 'vinod': 'विनोद', 'abhay': 'अभय', 'abhi': 'अभि',
     'mohan': 'मोहन', 'mayur': 'मयूर', 'yogesh': 'योगेश', 'manoj': 'मनोज',
-    'nilesh': 'नीलेश', 'harshal': 'हर्षल', 'sanket': 'संकेत', 'swapnil': 'स्वप्नील',
+    'nilesh': 'नीलेश', 'harshal': 'हर्षल', 'harsh': 'हर्ष', 'sanket': 'संकेत',
+    'swapnil': 'स्वप्नील', 'shraddha': 'श्रद्धा', 'pranav': 'प्रणव', 'pranali': 'प्रणाली',
+    'dattatray': 'दत्तात्रय', 'shivaji': 'शिवाजी', 'shiv': 'शिव', 'sai': 'साई',
+    'rahul': 'राहुल', 'amit': 'अमित', 'sagar': 'सागर', 'sachin': 'सचिन',
+    'santosh': 'संतोष', 'mahesh': 'महेश', 'suraj': 'सूरज', 'sunil': 'सुनील',
+    'ramesh': 'रमेश', 'suresh': 'सुरेश', 'anil': 'अनिल', 'rajesh': 'राजेश',
+    'ravindra': 'रवींद्र', 'ravi': 'रवी', 'rohit': 'रोहित', 'vijay': 'विजय',
+    'ajay': 'अजय', 'akshay': 'अक्षय', 'abhishek': 'अभिषेक', 'pratik': 'प्रतीक',
+    'snehal': 'स्नेहल', 'neha': 'नेहा', 'pooja': 'पूजा', 'puja': 'पूजा',
+    'priyanka': 'प्रियांका', 'swati': 'स्वाती', 'vaibhav': 'वैभव', 'tushar': 'तुषार',
+    'amol': 'अमोल', 'vikas': 'विकास', 'deepak': 'दीपक', 'dipak': 'दीपक',
+    'vishal': 'विशाल', 'nitin': 'नितीन', 'prakash': 'प्रकाश', 'aniket': 'अनिकेत',
+    'vinayak': 'विनायक', 'shankar': 'शंकर', 'bhanudas': 'भानुदास', 'vipul': 'विपुल',
+    'raj': 'राज', 'ram': 'राम', 'shyam': 'श्याम', 'kumar': 'कुमार',
+    // Common Maharashtrian surnames
+    'kamble': 'कांबळे', 'kambale': 'कांबळे', 'patil': 'पाटील', 'shinde': 'शिंदे',
+    'jadhav': 'जाधव', 'pawar': 'पवार', 'more': 'मोरे', 'mane': 'माने',
+    'deshmukh': 'देशमुख', 'deshpande': 'देशपांडे', 'kulkarni': 'कुलकर्णी', 'joshi': 'जोशी',
+    'kadam': 'कदम', 'kale': 'काळे', 'gaikwad': 'गायकवाड', 'chavan': 'चव्हाण',
+    'choudhary': 'चौधरी', 'salunkhe': 'साळुंखे', 'gurav': 'गुरव', 'ranvare': 'रणवरे',
+    'hande': 'हंदे', 'hunde': 'हुंदे', 'sharma': 'शर्मा', 'shah': 'शहा',
+    'naik': 'नाईक', 'sawant': 'सावंत', 'zende': 'झेंडे', 'sapkale': 'सपकाळे',
+    // Mandal, festival & common expense words
     'aarti': 'आरती', 'arati': 'आरती', 'mahaprasad': 'महाप्रसाद',
     'visarjan': 'विसर्जन', 'utsav': 'उत्सव', 'ganeshotsav': 'गणेशोत्सव',
-    'ganapati': 'गणपती', 'ganpati': 'गणपती', 'ganesh': 'गणेश', 'bappa': 'बाप्पा',
+    'ganapati': 'गणपती', 'ganpati': 'गणपती', 'bappa': 'बाप्पा',
     'shree': 'श्री', 'shri': 'श्री', 'krishna': 'कृष्ण', 'gopal': 'गोपाळ',
     'nagar': 'नगर', 'mandal': 'मंडळ', 'rahivasi': 'रहिवासी', 'vargani': 'वर्गणी',
     'mandap': 'मंडप', 'decoration': 'डेकोरेशन', 'light': 'लाईट', 'lighting': 'लाइटिंग',
@@ -16,7 +40,8 @@ class MarathiTranslit {
     'rent': 'रेंट', 'bill': 'बिल', 'shop': 'शॉप', 'store': 'स्टोअर',
     'society': 'सोसायटी', 'traders': 'ट्रेडर्स', 'kirana': 'किराणा',
     'hotel': 'हॉटेल', 'medical': 'मेडिकल', 'general': 'जनरल',
-    'mumbai': 'मुंबई', 'pune': 'पुणे', 'thane': 'ठाणे', 'maharashtra': 'महाराष्ट्र',
+    'mumbai': 'मुंबई', 'pune': 'पुणे', 'thane': 'ठाणे', 'kalyan': 'कल्याण',
+    'maharashtra': 'महाराष्ट्र',
   };
 
   static const List<MapEntry<String, List<String>>> _vowels = [

@@ -41,4 +41,15 @@ class SeasonService {
       openingBalance: openingBalance,
     );
   }
+
+  /// Updates the opening balance (`शिल्लक`) of a festival season.
+  Future<void> updateOpeningBalance({
+    required String seasonId,
+    required int openingBalance,
+  }) async {
+    await _client
+        .from('festival_seasons')
+        .update({'opening_balance': openingBalance})
+        .eq('id', seasonId);
+  }
 }
