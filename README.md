@@ -17,9 +17,9 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 
 <br/>
 
-[![Download Android APK](https://img.shields.io/badge/Download%20Android%20APK-v1.0.0%20(63.5%20MB)-B7460B?style=for-the-badge&logo=android&logoColor=white)](https://github.com/kambleganesh775/Ganesh-Mandal/raw/main/releases/Gopal_Krishna_Mandal_v1.0.0.apk)
+[![Download Android APK](https://img.shields.io/badge/Download%20Android%20APK-v1.0.0%20(63.6%20MB)-B7460B?style=for-the-badge&logo=android&logoColor=white)](https://github.com/kambleganesh775/Ganesh-Mandal/raw/main/releases/Gopal_Krishna_Mandal_v1.0.0.apk)
 
-**[📲 Install Guide (मराठी / English)](DOWNLOAD_APK.md)** · **[🗄️ Database Schema](supabase/schema.sql)** · **[🔒 RLS Policies](supabase/rls_policies.sql)**
+**[📲 Install Guide (मराठी / English)](DOWNLOAD_APK.md)** · **[🗄️ Database Schema](supabase/schema.sql)** · **[🔒 RLS Policies](supabase/rls_policies.sql)** · **[🛡️ User Permissions](supabase/user_permissions.sql)**
 
 </div>
 
@@ -29,7 +29,7 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 
 | File | Version | Size | Platform |
 | :--- | :---: | :---: | :--- |
-| [Gopal_Krishna_Mandal_v1.0.0.apk](https://github.com/kambleganesh775/Ganesh-Mandal/raw/main/releases/Gopal_Krishna_Mandal_v1.0.0.apk) | `1.0.0` | `63.5 MB` | Android 5.0+ |
+| [Gopal_Krishna_Mandal_v1.0.0.apk](https://github.com/kambleganesh775/Ganesh-Mandal/raw/main/releases/Gopal_Krishna_Mandal_v1.0.0.apk) | `1.0.0` | `63.6 MB` | Android 5.0+ |
 
 > **Install कसे करावे:** APK डाउनलोड करा → File उघडा → *"Install unknown apps"* विचारल्यास Allow करा → **Install** दाबा. सविस्तर माहितीसाठी [DOWNLOAD_APK.md](DOWNLOAD_APK.md) पहा.
 
@@ -39,16 +39,17 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 
 | Module | What It Does |
 | :--- | :--- |
-| **🔐 Authentication** | Supabase Email/Password Sign up, Sign in, Sign out, Password Reset & native Deep Link (`com.gopalkrishna.mandal://login-callback`) |
+| **🔐 Auth & Approval** | Supabase Email/Password Auth, Deep Link (`com.gopalkrishna.mandal://login-callback`), **Pending Approval Gate** for new signups |
+| **🛡️ Roles & Permissions** | Admin panel to approve/reject/disable users, assign presets (`Admin`, `Treasurer`, `Collector`, `Member`), and toggle 11 granular permissions (including **`Delete records` ON/OFF**) — enforced by PostgreSQL RLS |
 | **📅 Festival Seasons** | Create first festival year, archive completed years, and carry forward opening balances |
-| **🤝 Contributions & Donors** | Full CRUD, category filters (Resident, Shopkeeper, Society, Organization, Individual, Other), status filters (`All`, `Pending`, `Complete`), paired Marathi/English names with offline Marathi suggestion |
-| **🧾 Custom Receipts & PDF** | Uses the official Mandal receipt template (`assets/images/receipt_template.jpg`) with automatic **Year, Receipt No. (`MS-YYYY-0001`), Date, Name, Amount in Words (मराठी / English), and Numeric Amount Box** — live preview, print & share PDF |
-| **💸 Expenses & Bill Photos** | Full CRUD, expense categories, payment modes, and private bill photo uploads via Camera/Gallery to Supabase Storage (`expense-bills`) |
-| **📲 Pending Dues & WhatsApp** | Track pending contributions and open pre-filled WhatsApp reminder messages directly |
-| **💳 Direct UPI QR** | Configure Mandal UPI ID in Settings to generate native UPI QR codes and launch installed UPI apps |
-| **📊 Reports & CSV Export** | Filter income/expenses by month or full year, view breakdown by payment method, and export shareable CSV reports |
+| **🤝 Contributions & Instant Pay** | Full CRUD, **record payment & issue receipt right inside Add Contributor**, category/status filters, individual Delete (permission-gated), paired Marathi/English names with offline Marathi suggestion |
+| **🧾 Custom Receipts & WhatsApp** | Official Mandal receipt template (`assets/images/receipt_template.jpg`) with **Year, Receipt No. (`MS-YYYY-0001`), Date, Name, Amount in Words (मराठी / English), and Numeric Amount Box** — live preview, print/PDF & rich **WhatsApp share message** |
+| **💸 Expenses** | Fast Add/Edit/Delete expense entries with categories and payment modes (clean UI without bill photo clutter) |
+| **📊 P&L, Balance Sheet & CSV** | One-tap **Profit & Loss PDF**, **Balance Sheet PDF** (with President/Secretary/Treasurer signatures), period/mode breakdown & CSV export |
+| **📲 Pending Dues & UPI QR** | Pre-filled WhatsApp reminder messages & native UPI QR code payment launcher |
 | **🗓️ Festival Planning** | Full CRUD for **Budget**, **Committee Members**, **Events**, **Tasks**, **Volunteers**, and **Inventory** |
-| **🕒 Audit History & Realtime** | Append-only change history (`entry_history`) and live Supabase Realtime updates across devices |
+| **🕒 Audit History & Realtime** | Append-only change history (`entry_history`) and live multi-user Supabase Realtime sync with `FOR UPDATE` locks (zero duplicate receipt numbers) |
+| **⚖️ Legal & Developer Info** | Built-in **Privacy Policy**, **Terms & Conditions**, **Disclaimer**, and Developer contact (`Ganesh Dilip Kamble`) |
 | **🌐 Bilingual UI** | Instant **मराठी / English** language switching |
 
 ---
@@ -65,7 +66,8 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 │   └── Gopal_Krishna_Mandal_v1.0.0.apk
 ├── supabase/
 │   ├── schema.sql                    # Tables, triggers, atomic RPCs & Realtime
-│   └── rls_policies.sql              # GRANTs, RLS policies & private Storage bucket
+│   ├── rls_policies.sql              # GRANTs, base RLS policies & Storage bucket
+│   └── user_permissions.sql          # Admin approval, roles & granular RLS permissions
 ├── android/                          # Native Android config, permissions & deep link
 ├── ios/                              # Native iOS config, Info.plist & launcher icons
 ├── lib/
@@ -99,6 +101,7 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 2. In **SQL Editor**, run:
    - [`supabase/schema.sql`](supabase/schema.sql) first
    - [`supabase/rls_policies.sql`](supabase/rls_policies.sql) second
+   - [`supabase/user_permissions.sql`](supabase/user_permissions.sql) third (enables Admin Approval & Granular Permissions)
 3. In **Authentication → URL Configuration → Redirect URLs**, add:
    ```text
    com.gopalkrishna.mandal://login-callback
@@ -134,6 +137,11 @@ flutter build ios --release --dart-define-from-file=.env.json
 ```
 
 ---
+
+## 👨‍💻 Developer
+
+- **Name:** Ganesh Dilip Kamble
+- **Email:** [kambleganesh775@gmail.com](mailto:kambleganesh775@gmail.com)
 
 <div align="center">
 

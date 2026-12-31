@@ -8,7 +8,7 @@
 
 - **Download File:** [Gopal_Krishna_Mandal_v1.0.0.apk](releases/Gopal_Krishna_Mandal_v1.0.0.apk)
 - **Version:** `1.0.0`
-- **File Size:** `63.5 MB`
+- **File Size:** `63.6 MB`
 - **Platform:** Android 5.0 (Lollipop) आणि त्यापुढील सर्व Android फोन
 - **Language:** मराठी / English
 
