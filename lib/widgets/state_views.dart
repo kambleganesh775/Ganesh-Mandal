@@ -64,25 +64,37 @@ class ErrorStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isOffline = message.contains('इंटरनेट') || message.toLowerCase().contains('no internet');
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.bad.withValues(alpha: 0.08),
+        color: isOffline ? AppTheme.soft : AppTheme.bad.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.bad.withValues(alpha: 0.3)),
+        border: Border.all(
+          color: isOffline ? AppTheme.accent.withValues(alpha: 0.35) : AppTheme.bad.withValues(alpha: 0.3),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, color: AppTheme.bad, size: 32),
-          const SizedBox(height: 8),
+          Icon(
+            isOffline ? Icons.wifi_off_rounded : Icons.error_outline,
+            color: isOffline ? AppTheme.accent : AppTheme.bad,
+            size: 36,
+          ),
+          const SizedBox(height: 10),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppTheme.bad, fontSize: 13),
+            style: TextStyle(
+              color: isOffline ? AppTheme.ink : AppTheme.bad,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              height: 1.4,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           OutlinedButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh, size: 18),

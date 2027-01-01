@@ -2,6 +2,7 @@
 
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
 
@@ -51,7 +52,7 @@ class BudgetScreen extends StatelessWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+            .showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))));
       }
     }
   }

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/operations_models.dart';
 import '../../state/app_controller.dart';
@@ -181,7 +182,7 @@ class OperationsScreen extends StatelessWidget {
       await controller.refreshSeasonData();
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))));
       }
     }
   }
@@ -218,7 +219,7 @@ class OperationsScreen extends StatelessWidget {
       await controller.refreshSeasonData();
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))));
       }
     }
   }

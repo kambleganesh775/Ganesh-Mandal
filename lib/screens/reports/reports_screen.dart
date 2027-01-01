@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:csv/csv.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../core/utils/financial_reports_pdf.dart';
 import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
@@ -56,7 +57,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       await Share.shareXFiles([XFile(file.path)], text: 'Profit & Loss Report - $year');
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))));
       }
     } finally {
       if (mounted) setState(() => _busyPdf = false);
@@ -84,7 +85,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       await Share.shareXFiles([XFile(file.path)], text: 'Balance Sheet - $year');
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))));
       }
     } finally {
       if (mounted) setState(() => _busyPdf = false);
@@ -137,7 +138,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       await Share.shareXFiles([XFile(file.path)], text: 'Mandal Report $year');
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))));
       }
     }
   }

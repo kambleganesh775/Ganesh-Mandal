@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../core/config/app_permissions.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../models/user_profile.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/state_views.dart';
@@ -178,7 +179,7 @@ class _UsersPermissionsScreenState extends State<UsersPermissionsScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))));
       }
     }
   }

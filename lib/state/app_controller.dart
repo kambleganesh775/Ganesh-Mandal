@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/localization/app_strings.dart';
+import '../core/utils/error_formatter.dart';
 import '../models/contribution_payment.dart';
 import '../models/contributor.dart';
 import '../models/expense.dart';
@@ -148,7 +149,7 @@ class AppController extends ChangeNotifier {
         _subscribeRealtime(activeSeason!.id);
       }
     } catch (e) {
-      errorMessage = e.toString();
+      errorMessage = ErrorFormatter.friendly(e, isEnglish: isEnglish);
     } finally {
       isLoading = false;
       notifyListeners();
@@ -175,7 +176,7 @@ class AppController extends ChangeNotifier {
         await _loadSeasonData(activeSeason!.id);
       }
     } catch (e) {
-      errorMessage = e.toString();
+      errorMessage = ErrorFormatter.friendly(e, isEnglish: isEnglish);
     } finally {
       isLoading = false;
       notifyListeners();

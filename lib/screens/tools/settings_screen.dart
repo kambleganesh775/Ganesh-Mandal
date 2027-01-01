@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/config/app_permissions.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
 import 'about_legal_screen.dart';
@@ -13,6 +14,47 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.controller});
 
   final AppController controller;
+
+  Future<void> _editOpeningBalance(BuildContext context) async {
+    final l10n = controller.l10n;
+    final season = controller.activeSeason;
+    if (season == null) return;
+    final ctrl = TextEditingController(text: '${season.openingBalance}');
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.t('सुरुवातीची शिल्लक बदला', 'Opening balance')),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(signed: true),
+          decoration: InputDecoration(
+            labelText: l10n.t('सुरुवातीची शिल्लक ₹', 'Opening balance ₹'),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.save)),
+        ],
+      ),
+    );
+    final newVal = int.tryParse(ctrl.text.trim());
+    ctrl.dispose();
+    if (ok != true || newVal == null) return;
+
+    try {
+      await controller.seasonsService.updateOpeningBalance(
+        seasonId: season.id,
+        openingBalance: newVal,
+      );
+      await controller.refreshAll();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))));
+      }
+    }
+  }
 
   Future<void> _startNewSeason(BuildContext context) async {
     final l10n = controller.l10n;
@@ -78,7 +120,7 @@ class SettingsScreen extends StatelessWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+            .showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))));
       }
     }
   }
@@ -127,7 +169,7 @@ class SettingsScreen extends StatelessWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))));
       }
     }
   }
@@ -207,6 +249,18 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 14),
               ],
               if (controller.hasPermission(AppPermissions.manageSettings)) ...[
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.account_balance_wallet_outlined,
+                        color: AppTheme.good),
+                    title: Text(l10n.t('सुरुवातीची शिल्लक', 'Opening balance'),
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(Formatters.rupees(controller.openingBalance)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _editOpeningBalance(context),
+                  ),
+                ),
+                const SizedBox(height: 14),
                 Card(
                   child: ListTile(
                     leading: const Icon(Icons.qr_code_2_rounded,

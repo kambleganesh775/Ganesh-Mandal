@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
-import '../../core/config/app_permissions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
@@ -23,61 +22,6 @@ class DashboardScreen extends StatelessWidget {
 
   final AppController controller;
   final ValueChanged<int> onNavigateTab;
-
-  Future<void> _editOpeningBalance(BuildContext context) async {
-    final l10n = controller.l10n;
-    final season = controller.activeSeason;
-    if (season == null) return;
-    final ctrl = TextEditingController(text: '${season.openingBalance}');
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.t('सुरुवातीची शिल्लक बदला', 'Edit opening balance')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: ctrl,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(signed: true),
-              decoration: InputDecoration(
-                labelText: l10n.t('सुरुवातीची शिल्लक ₹', 'Opening balance ₹'),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.t(
-                'एकूण शिल्लक = सुरुवातीची शिल्लक + जमा − खर्च',
-                'Balance = Opening balance + Collected − Expenses',
-              ),
-              style: const TextStyle(fontSize: 12, color: AppTheme.muted),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.save)),
-        ],
-      ),
-    );
-    final newVal = int.tryParse(ctrl.text.trim());
-    ctrl.dispose();
-    if (ok != true || newVal == null) return;
-
-    try {
-      await controller.seasonsService.updateOpeningBalance(
-        seasonId: season.id,
-        openingBalance: newVal,
-      );
-      await controller.refreshAll();
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -147,9 +91,6 @@ class DashboardScreen extends StatelessWidget {
                   value: Formatters.rupees(controller.currentBalance),
                   icon: Icons.account_balance_wallet_outlined,
                   color: controller.currentBalance >= 0 ? AppTheme.good : AppTheme.bad,
-                  onTap: controller.hasPermission(AppPermissions.manageSettings)
-                      ? () => _editOpeningBalance(context)
-                      : null,
                 ),
               ),
             ],
@@ -301,49 +242,41 @@ class _StatTile extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.color,
-    this.onTap,
   });
 
   final String label;
   final String value;
   final IconData icon;
   final Color color;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 16, color: color),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppTheme.muted, fontSize: 12),
-                    ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 16, color: color),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppTheme.muted, fontSize: 12),
                   ),
-                  if (onTap != null)
-                    const Icon(Icons.edit_outlined, size: 14, color: AppTheme.muted),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                value,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color),
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color),
+            ),
+          ],
         ),
       ),
     );

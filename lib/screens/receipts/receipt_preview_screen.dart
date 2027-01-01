@@ -3,13 +3,14 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
+import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../core/utils/amount_words.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/receipt_pdf.dart';
@@ -91,15 +92,19 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
     };
   }
 
+  Future<Uint8List?> _captureReceiptPng() async {
+    final boundary = _receiptKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null) return null;
+    final image = await boundary.toImage(pixelRatio: 3.0);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    return byteData?.buffer.asUint8List();
+  }
+
   Future<Uint8List> _renderReceiptPdf() async {
     try {
-      final boundary = _receiptKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary != null) {
-        final image = await boundary.toImage(pixelRatio: 3.0);
-        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-        if (byteData != null) {
-          return await ReceiptPdfGenerator.buildFromImage(byteData.buffer.asUint8List());
-        }
+      final pngBytes = await _captureReceiptPng();
+      if (pngBytes != null) {
+        return await ReceiptPdfGenerator.buildFromImage(pngBytes);
       }
     } catch (_) {
       // Fallback to vector PDF if boundary capture fails
@@ -107,55 +112,29 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
     return ReceiptPdfGenerator.build(widget.receipt, mode: _langMode);
   }
 
-  Future<void> _copyMessage() async {
-    final l10n = widget.controller.l10n;
-    await Clipboard.setData(ClipboardData(text: _buildShareMessage()));
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.t(
-              'संदेश कॉपी झाला! WhatsApp मध्ये Paste करा.',
-              'Message copied! Paste it in WhatsApp.',
-            ),
-          ),
-        ),
-      );
-    }
-  }
-
-  Future<void> _sharePdf() async {
-    final l10n = widget.controller.l10n;
+  /// Shares the crisp receipt with the full Marathi/English message directly as WhatsApp caption.
+  Future<void> _shareReceipt() async {
     setState(() => _busy = true);
     try {
       final message = _buildShareMessage();
-      // Android WhatsApp often ignores `text` when sharing PDFs, so auto-copy too!
-      await Clipboard.setData(ClipboardData(text: message));
-
-      final bytes = await _renderReceiptPdf();
-      final dir = await getTemporaryDirectory();
-      final revSuffix = widget.receipt.revision > 0 ? '-rev${widget.receipt.revision}' : '';
-      final file = File('${dir.path}/${widget.receipt.receiptNumber}$revSuffix-$_langMode.pdf');
-      await file.writeAsBytes(bytes);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            duration: const Duration(seconds: 4),
-            content: Text(
-              l10n.t(
-                'संदेश कॉपी झाला आहे! WhatsApp मध्ये PDF पाठवताना Paste करा.',
-                'Message copied! Paste it into WhatsApp along with the PDF.',
-              ),
-            ),
-          ),
+      final pngBytes = await _captureReceiptPng();
+      if (pngBytes == null) {
+        throw StateError(
+          widget.controller.l10n.t('पावती तयार करता आली नाही.', 'Could not capture receipt.'),
         );
       }
+      final dir = await getTemporaryDirectory();
+      final revSuffix = widget.receipt.revision > 0 ? '-rev${widget.receipt.revision}' : '';
+      final file = File('${dir.path}/${widget.receipt.receiptNumber}$revSuffix-$_langMode.png');
+      await file.writeAsBytes(pngBytes);
 
-      await Share.shareXFiles([XFile(file.path)], text: message);
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'image/png')],
+        text: message,
+      );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: widget.controller.l10n.isEnglish))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -169,7 +148,7 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
       await Printing.layoutPdf(onLayout: (_) async => bytes);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: widget.controller.l10n.isEnglish))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -334,15 +313,9 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
           ),
           const SizedBox(height: 14),
           ElevatedButton.icon(
-            onPressed: _busy ? null : _sharePdf,
+            onPressed: _busy ? null : _shareReceipt,
             icon: const Icon(Icons.share_outlined),
-            label: Text(l10n.t('PDF शेअर करा (संदेश आपोआप Copy)', 'Share PDF (auto-copies message)')),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: _copyMessage,
-            icon: const Icon(Icons.copy_rounded),
-            label: Text(l10n.t('WhatsApp संदेश कॉपी करा', 'Copy WhatsApp message')),
+            label: Text(l10n.t('पावती शेअर करा', 'Share Receipt')),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(

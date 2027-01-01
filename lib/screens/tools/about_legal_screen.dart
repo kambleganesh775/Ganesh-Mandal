@@ -139,8 +139,8 @@ Do not share your login password with others. Notify the Admin immediately if yo
                   const SizedBox(height: 4),
                   Text(
                     isEn
-                        ? 'Est. ${AppConstants.mandalEstYear} · Reg. No. ${AppConstants.mandalRegEn} · v1.1.1'
-                        : 'स्थापना: १९८९ · रजि. क्र. ${AppConstants.mandalRegMr} · आवृत्ती 1.1.1',
+                        ? 'Est. ${AppConstants.mandalEstYear} · Reg. No. ${AppConstants.mandalRegEn} · v1.1.2'
+                        : 'स्थापना: १९८९ · रजि. क्र. ${AppConstants.mandalRegMr} · आवृत्ती 1.1.2',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: AppTheme.muted, fontSize: 12),
                   ),

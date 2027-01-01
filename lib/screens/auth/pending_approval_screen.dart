@@ -14,8 +14,32 @@ class PendingApprovalScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = controller.l10n;
     final profile = controller.profile;
+    final hasLoadError = profile == null && controller.errorMessage != null;
     final isRejected = profile?.isRejected ?? false;
     final email = controller.auth.currentUser?.email ?? '';
+
+    final IconData icon = hasLoadError
+        ? Icons.wifi_off_rounded
+        : (isRejected ? Icons.block_rounded : Icons.hourglass_top_rounded);
+    final Color accentColor = hasLoadError
+        ? AppTheme.accent
+        : (isRejected ? AppTheme.bad : AppTheme.accent);
+    final String titleText = hasLoadError
+        ? l10n.t('इंटरनेट कनेक्शन नाही', 'No Internet Connection')
+        : isRejected
+            ? l10n.t('प्रवेश नाकारला आहे', 'Access Restricted')
+            : l10n.t('ॲडमिनच्या मंजुरीची प्रतीक्षा', 'Waiting for Admin Approval');
+    final String bodyText = hasLoadError
+        ? controller.errorMessage!
+        : isRejected
+            ? l10n.t(
+                'तुमचे खाते सध्या बंद किंवा नाकारलेले आहे. कृपया मंडळ ॲडमिनशी संपर्क साधा.',
+                'Your account is currently disabled or rejected. Please contact the Mandal admin.',
+              )
+            : l10n.t(
+                'तुमचे खाते तयार झाले आहे. सुरक्षेसाठी ॲडमिनने तुमचे खाते मंजूर (Approve) करून permissions दिल्यावरच तुम्हाला मंडळ डेटा दिसेल.',
+                'Your account has been created. For security, you can access Mandal records only after the admin approves your account and assigns permissions.',
+              );
 
     return Scaffold(
       body: SafeArea(
@@ -32,16 +56,10 @@ class PendingApprovalScreen extends StatelessWidget {
                     children: [
                       const BrandLogo(size: 76),
                       const SizedBox(height: 16),
-                      Icon(
-                        isRejected ? Icons.block_rounded : Icons.hourglass_top_rounded,
-                        size: 46,
-                        color: isRejected ? AppTheme.bad : AppTheme.accent,
-                      ),
+                      Icon(icon, size: 46, color: accentColor),
                       const SizedBox(height: 12),
                       Text(
-                        isRejected
-                            ? l10n.t('प्रवेश नाकारला आहे', 'Access Restricted')
-                            : l10n.t('अॅडमिनच्या मंजुरीची प्रतीक्षा', 'Waiting for Admin Approval'),
+                        titleText,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 20,
@@ -51,15 +69,7 @@ class PendingApprovalScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        isRejected
-                            ? l10n.t(
-                                'तुमचे खाते सध्या बंद किंवा नाकारलेले आहे. कृपया मंडळ अॅडमिनशी संपर्क साधा.',
-                                'Your account is currently disabled or rejected. Please contact the Mandal admin.',
-                              )
-                            : l10n.t(
-                                'तुमचे खाते तयार झाले आहे. सुरक्षेसाठी अॅडमिनने तुमचे खाते मंजूर (Approve) करून permissions दिल्यावरच तुम्हाला मंडळ डेटा दिसेल.',
-                                'Your account has been created. For security, you can access Mandal records only after the admin approves your account and assigns permissions.',
-                              ),
+                        bodyText,
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: AppTheme.muted, height: 1.5, fontSize: 13.5),
                       ),
@@ -81,7 +91,7 @@ class PendingApprovalScreen extends StatelessWidget {
                           ),
                         ),
                       ],
-                      if (controller.errorMessage != null) ...[
+                      if (!hasLoadError && controller.errorMessage != null) ...[
                         const SizedBox(height: 12),
                         Container(
                           padding: const EdgeInsets.all(10),
@@ -104,7 +114,9 @@ class PendingApprovalScreen extends StatelessWidget {
                           label: Text(
                             controller.isLoading
                                 ? l10n.t('तपासत आहे…', 'Checking…')
-                                : l10n.t('स्थिती पुन्हा तपासा', 'Check approval status'),
+                                : hasLoadError
+                                    ? l10n.retry
+                                    : l10n.t('स्थिती पुन्हा तपासा', 'Check approval status'),
                           ),
                         ),
                         const SizedBox(height: 10),

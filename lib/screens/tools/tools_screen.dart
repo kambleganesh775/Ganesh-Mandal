@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../core/config/app_permissions.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/error_formatter.dart';
+import '../../core/utils/formatters.dart';
 import '../../state/app_controller.dart';
 import '../contributions/payments_list_screen.dart';
 import '../members/members_screen.dart';
@@ -18,6 +20,61 @@ class ToolsScreen extends StatelessWidget {
   const ToolsScreen({super.key, required this.controller});
 
   final AppController controller;
+
+  Future<void> _editOpeningBalance(BuildContext context) async {
+    final l10n = controller.l10n;
+    final season = controller.activeSeason;
+    if (season == null) return;
+    final ctrl = TextEditingController(text: '${season.openingBalance}');
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.t('सुरुवातीची शिल्लक बदला', 'Opening balance')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(signed: true),
+              decoration: InputDecoration(
+                labelText: l10n.t('सुरुवातीची शिल्लक ₹', 'Opening balance ₹'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.t(
+                'एकूण शिल्लक = सुरुवातीची शिल्लक + जमा − खर्च',
+                'Balance = Opening balance + Collected − Expenses',
+              ),
+              style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.save)),
+        ],
+      ),
+    );
+    final newVal = int.tryParse(ctrl.text.trim());
+    ctrl.dispose();
+    if (ok != true || newVal == null) return;
+
+    try {
+      await controller.seasonsService.updateOpeningBalance(
+        seasonId: season.id,
+        openingBalance: newVal,
+      );
+      await controller.refreshAll();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +145,12 @@ class ToolsScreen extends StatelessWidget {
           if (controller.hasPermission(AppPermissions.manageBudgets))
             navTile(Icons.pie_chart_outline, l10n.t('अंदाजपत्रक', 'Budget'),
                 () => push(BudgetScreen(controller: controller))),
+          if (controller.hasPermission(AppPermissions.manageSettings))
+            navTile(
+              Icons.account_balance_wallet_outlined,
+              '${l10n.t('सुरुवातीची शिल्लक', 'Opening balance')} (${Formatters.rupees(controller.openingBalance)})',
+              () => _editOpeningBalance(context),
+            ),
           navTile(Icons.qr_code_2_rounded, l10n.t('पेमेंट QR', 'UPI QR'),
               () => push(UpiScreen(controller: controller))),
         ]),
