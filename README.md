@@ -35,6 +35,14 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 
 ---
 
+## 📱 App Screenshots
+
+| Home Dashboard | Add Contributor | Official Receipt | Settings |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/home_dashboard.jpg" width="190" alt="Home Dashboard" /> | <img src="docs/screenshots/add_contributor.jpg" width="190" alt="Add Contributor" /> | <img src="docs/screenshots/receipt_preview.jpg" width="190" alt="Official Receipt" /> | <img src="docs/screenshots/settings.jpg" width="190" alt="Settings" /> |
+
+---
+
 ## ✨ Features
 
 | Module | What It Does |

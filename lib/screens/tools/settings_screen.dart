@@ -134,7 +134,7 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          l10n.t('सर्व नोंदी काढायच्या का? (Testing)', 'Delete all entries? (Testing)'),
+          l10n.t('सर्व नोंदी काढायच्या का?', 'Delete all entries?'),
           style: const TextStyle(color: AppTheme.bad),
         ),
         content: Text(
@@ -339,7 +339,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   icon: const Icon(Icons.delete_forever_outlined, color: AppTheme.bad),
                   label: Text(
-                    l10n.t('सर्व नोंदी Delete करा (Testing)', 'Clear all entries (Testing)'),
+                    l10n.t('सर्व नोंदी Delete करा', 'Clear all entries'),
                     style: const TextStyle(color: AppTheme.bad),
                   ),
                 ),
