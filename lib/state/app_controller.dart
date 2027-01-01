@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -191,7 +191,7 @@ class AppController extends ChangeNotifier {
       errorMessage = null;
       notifyListeners();
     } catch (e) {
-      errorMessage = e.toString();
+      errorMessage = ErrorFormatter.friendly(e, isEnglish: isEnglish);
       notifyListeners();
     }
   }

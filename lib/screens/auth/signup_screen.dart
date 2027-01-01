@@ -2,6 +2,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../core/utils/validators.dart';
 import '../../state/app_controller.dart';
 
@@ -61,7 +62,7 @@ class _SignupScreenState extends State<SignupScreen> {
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = ErrorFormatter.friendly(e, isEnglish: widget.controller.l10n.isEnglish));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

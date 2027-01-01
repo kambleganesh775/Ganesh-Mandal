@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
 import '../../models/contribution_payment.dart';
@@ -194,7 +195,7 @@ class _PaymentFormSheetState extends State<PaymentFormSheet> {
         }
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

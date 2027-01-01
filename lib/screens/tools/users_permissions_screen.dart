@@ -38,7 +38,7 @@ class _UsersPermissionsScreenState extends State<UsersPermissionsScreen> {
       final list = await widget.controller.userManagementService.fetchAllUsers();
       if (mounted) setState(() => _users = list);
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = ErrorFormatter.friendly(e, isEnglish: widget.controller.l10n.isEnglish));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

@@ -13,11 +13,11 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 ![Dart](https://img.shields.io/badge/Dart-3.14.4-0175C2?logo=dart&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%20%7C%20Auth%20%7C%20Storage-3ECF8E?logo=supabase&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-692036)
-![Version](https://img.shields.io/badge/Version-1.1.4-B7460B)
+![Version](https://img.shields.io/badge/Version-1.1.5-B7460B)
 
 <br/>
 
-[![Download Android APK](https://img.shields.io/badge/Download%20Android%20APK-v1.1.4-B7460B?style=for-the-badge&logo=android&logoColor=white)](https://github.com/kambleganesh775/Ganesh-Mandal/raw/main/releases/Gopal_Krishna_Mandal_v1.1.4.apk)
+[![Download Android APK](https://img.shields.io/badge/Download%20Android%20APK-v1.1.5-B7460B?style=for-the-badge&logo=android&logoColor=white)](https://github.com/kambleganesh775/Ganesh-Mandal/raw/main/releases/Gopal_Krishna_Mandal_v1.1.5.apk)
 
 **[📲 Install Guide (मराठी / English)](DOWNLOAD_APK.md)** · **[🗄️ Database Schema](supabase/schema.sql)** · **[🔒 RLS Policies](supabase/rls_policies.sql)** · **[🛡️ User Permissions](supabase/user_permissions.sql)**
 
@@ -29,7 +29,7 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 
 | File | Version | Size | Platform |
 | :--- | :---: | :---: | :--- |
-| [Gopal_Krishna_Mandal_v1.1.4.apk](https://github.com/kambleganesh775/Ganesh-Mandal/raw/main/releases/Gopal_Krishna_Mandal_v1.1.4.apk) | `1.1.4` | Latest | Android 5.0+ |
+| [Gopal_Krishna_Mandal_v1.1.5.apk](https://github.com/kambleganesh775/Ganesh-Mandal/raw/main/releases/Gopal_Krishna_Mandal_v1.1.5.apk) | `1.1.5` | Latest | Android 5.0+ |
 
 > **Install कसे करावे:** APK डाउनलोड करा → File उघडा → *"Install unknown apps"* विचारल्यास Allow करा → **Install** दाबा. सविस्तर माहितीसाठी [DOWNLOAD_APK.md](DOWNLOAD_APK.md) पहा.
 
@@ -71,7 +71,7 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 │       ├── mandal_logo.png           # 1024x1024 launcher icon asset
 │       └── receipt_template.jpg      # Official printed receipt template
 ├── releases/
-│   └── Gopal_Krishna_Mandal_v1.1.4.apk
+│   └── Gopal_Krishna_Mandal_v1.1.5.apk
 ├── supabase/
 │   ├── schema.sql                    # Tables, triggers, atomic RPCs & Realtime
 │   ├── rls_policies.sql              # GRANTs, base RLS policies & Storage bucket
