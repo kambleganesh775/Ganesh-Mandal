@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_formatter.dart';
@@ -246,7 +246,9 @@ class OperationsScreen extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: Text(l10n.addNew),
           ),
-          body: items.isEmpty
+          body: SafeArea(
+            top: false,
+            child: items.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(20),
                   child: Center(
@@ -297,6 +299,7 @@ class OperationsScreen extends StatelessWidget {
                     );
                   },
                 ),
+        ),
         );
       },
     );

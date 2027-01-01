@@ -9,16 +9,18 @@ import '../../models/expense.dart';
 import '../config/app_constants.dart';
 import 'formatters.dart';
 
-/// Generates live, official PDF Profit & Loss (Income & Expenditure) and Balance Sheet reports.
+/// Accountant-standard T-Format PDF generator for:
+/// 1) Income & Expenditure Account (Profit & Loss)
+/// 2) Balance Sheet (Liabilities & Funds vs Assets)
 class FinancialReportsPdf {
   FinancialReportsPdf._();
 
   static const _wine = PdfColor.fromInt(0xFF692036);
-  static const _accent = PdfColor.fromInt(0xFFB7460B);
   static const _good = PdfColor.fromInt(0xFF12694F);
   static const _bad = PdfColor.fromInt(0xFFA63C2A);
-  static const _soft = PdfColor.fromInt(0xFFFFF0E0);
-  static const _line = PdfColor.fromInt(0xFFEAE0D8);
+  static const _soft = PdfColor.fromInt(0xFFFFF7EE);
+  static const _headerBg = PdfColor.fromInt(0xFFF3EAE1);
+  static const _line = PdfColor.fromInt(0xFFCBBBA9);
 
   static Future<Uint8List> buildProfitAndLoss({
     required int seasonYear,
@@ -33,7 +35,6 @@ class FinancialReportsPdf {
     final boldFont = await PdfGoogleFonts.notoSansDevanagariBold();
     final logo = await _loadLogo();
 
-    // Group payments by contributor category
     final contribMap = {for (final c in contributors) c.id: c};
     final incomeByCat = <String, int>{};
     for (final p in payments) {
@@ -41,7 +42,6 @@ class FinancialReportsPdf {
       incomeByCat[cat] = (incomeByCat[cat] ?? 0) + p.amount;
     }
 
-    // Group expenses by category
     final expenseByCat = <String, int>{};
     for (final e in expenses) {
       expenseByCat[e.category] = (expenseByCat[e.category] ?? 0) + e.amount;
@@ -49,76 +49,120 @@ class FinancialReportsPdf {
 
     final totalIncome = payments.fold<int>(0, (s, p) => s + p.amount);
     final totalExpense = expenses.fold<int>(0, (s, e) => s + e.amount);
-    final netSurplus = totalIncome - totalExpense;
+    final surplus = totalIncome - totalExpense;
+    final grandTotal = totalIncome >= totalExpense ? totalIncome : totalExpense;
+
+    final leftRows = <_TLine>[
+      ...AppConstants.expenseCategories
+          .where((c) => (expenseByCat[c.key] ?? 0) > 0)
+          .map((c) => _TLine(
+                isEnglish ? 'To ${c.label(isEnglish: true)}' : '${c.label(isEnglish: false)} खर्च',
+                expenseByCat[c.key]!,
+              )),
+      if (surplus > 0)
+        _TLine(
+          isEnglish
+              ? 'To Excess of Income over\nExpenditure (Net Surplus)'
+              : 'निव्वळ शिल्लक / नफा\n(उत्पन्न खर्चापेक्षा जास्त)',
+          surplus,
+          highlightColor: _good,
+          bold: true,
+        ),
+    ];
+
+    final rightRows = <_TLine>[
+      ...AppConstants.contributorCategories
+          .where((c) => (incomeByCat[c.key] ?? 0) > 0)
+          .map((c) => _TLine(
+                isEnglish
+                    ? 'By Contributions (${c.label(isEnglish: true)})'
+                    : 'वर्गणी (${c.label(isEnglish: false)})',
+                incomeByCat[c.key]!,
+              )),
+      if (surplus < 0)
+        _TLine(
+          isEnglish
+              ? 'By Excess of Expenditure over\nIncome (Net Deficit)'
+              : 'निव्वळ तूट / तोटा\n(खर्च उत्पन्नापेक्षा जास्त)',
+          surplus.abs(),
+          highlightColor: _bad,
+          bold: true,
+        ),
+    ];
 
     final title = isEnglish
-        ? 'Profit & Loss (Income & Expenditure)'
-        : 'नफा व तोटा पत्रक (जमा-खर्च)';
+        ? 'INCOME & EXPENDITURE ACCOUNT (PROFIT & LOSS)'
+        : 'उत्पन्न व खर्च खाते (नफा-तोटा पत्रक)';
+    final subtitle = isEnglish
+        ? 'For the period: $periodLabel  |  Festival Year: $seasonYear'
+        : 'कालावधी: $periodLabel  |  उत्सव वर्ष: ${Formatters.seasonYearLabel(seasonYear, isEnglish: false)}';
 
     doc.addPage(
-      pw.MultiPage(
+      pw.Page(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(28),
-        build: (_) => [
-          _header(logo, title, '$periodLabel  •  ${Formatters.seasonYearLabel(seasonYear, isEnglish: isEnglish)}', baseFont, boldFont, isEnglish),
-          pw.SizedBox(height: 16),
-          // Income table
-          _sectionTitle(isEnglish ? 'INCOME (Contributions)' : 'जमा (वर्गणी उत्पन्न)', boldFont, _good),
-          _kvTable(
-            rows: AppConstants.contributorCategories
-                .where((c) => (incomeByCat[c.key] ?? 0) > 0)
-                .map((c) => [c.label(isEnglish: isEnglish), Formatters.rupees(incomeByCat[c.key]!)])
-                .toList(),
-            emptyText: isEnglish ? 'No income recorded' : 'कोणतीही जमा नोंद नाही',
-            totalLabel: isEnglish ? 'Total Income' : 'एकूण जमा',
-            totalValue: Formatters.rupees(totalIncome),
-            totalColor: _good,
-            baseFont: baseFont,
-            boldFont: boldFont,
-          ),
-          pw.SizedBox(height: 16),
-          // Expense table
-          _sectionTitle(isEnglish ? 'EXPENSES' : 'खर्च', boldFont, _bad),
-          _kvTable(
-            rows: AppConstants.expenseCategories
-                .where((c) => (expenseByCat[c.key] ?? 0) > 0)
-                .map((c) => [c.label(isEnglish: isEnglish), Formatters.rupees(expenseByCat[c.key]!)])
-                .toList(),
-            emptyText: isEnglish ? 'No expenses recorded' : 'कोणताही खर्च नोंद नाही',
-            totalLabel: isEnglish ? 'Total Expenses' : 'एकूण खर्च',
-            totalValue: Formatters.rupees(totalExpense),
-            totalColor: _bad,
-            baseFont: baseFont,
-            boldFont: boldFont,
-          ),
-          pw.SizedBox(height: 18),
-          // Net surplus / deficit highlight
-          pw.Container(
-            padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: pw.BoxDecoration(
-              color: _soft,
-              borderRadius: pw.BorderRadius.circular(8),
-              border: pw.Border.all(color: netSurplus >= 0 ? _good : _bad, width: 1.5),
+        margin: const pw.EdgeInsets.all(26),
+        build: (context) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            _letterhead(logo, title, subtitle, baseFont, boldFont, isEnglish),
+            pw.SizedBox(height: 14),
+            _tAccountTable(
+              leftHeader: isEnglish ? 'Dr.   Expenditure (खर्च)' : 'खर्च बाजू (Dr.)',
+              rightHeader: isEnglish ? 'Cr.   Income (जमा)' : 'उत्पन्न / जमा बाजू (Cr.)',
+              amountHeader: isEnglish ? 'Amount (₹)' : 'रक्कम (₹)',
+              leftRows: leftRows,
+              rightRows: rightRows,
+              leftTotal: grandTotal,
+              rightTotal: grandTotal,
+              baseFont: baseFont,
+              boldFont: boldFont,
+              isEnglish: isEnglish,
             ),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Text(
-                  netSurplus >= 0
-                      ? (isEnglish ? 'Net Profit / Surplus' : 'निव्वळ नफा / शिल्लक')
-                      : (isEnglish ? 'Net Loss / Deficit' : 'निव्वळ तोटा / तूट'),
-                  style: pw.TextStyle(font: boldFont, fontSize: 13, color: netSurplus >= 0 ? _good : _bad),
-                ),
-                pw.Text(
-                  Formatters.rupees(netSurplus),
-                  style: pw.TextStyle(font: boldFont, fontSize: 15, color: netSurplus >= 0 ? _good : _bad),
-                ),
-              ],
+            pw.SizedBox(height: 14),
+            pw.Container(
+              padding: const pw.EdgeInsets.all(10),
+              decoration: pw.BoxDecoration(
+                color: _soft,
+                border: pw.Border.all(color: _line, width: 0.8),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    isEnglish ? 'Summary of Account:' : 'हिशोबाचा सारांश:',
+                    style: pw.TextStyle(font: boldFont, fontSize: 9.5, color: _wine),
+                  ),
+                  pw.SizedBox(height: 4),
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(
+                        '${isEnglish ? 'Total Income' : 'एकूण जमा'}: ${Formatters.rupees(totalIncome)}',
+                        style: pw.TextStyle(font: boldFont, fontSize: 9.5, color: _good),
+                      ),
+                      pw.Text(
+                        '${isEnglish ? 'Total Expenditure' : 'एकूण खर्च'}: ${Formatters.rupees(totalExpense)}',
+                        style: pw.TextStyle(font: boldFont, fontSize: 9.5, color: _bad),
+                      ),
+                      pw.Text(
+                        '${surplus >= 0 ? (isEnglish ? 'Net Surplus' : 'निव्वळ शिल्लक') : (isEnglish ? 'Net Deficit' : 'निव्वळ तूट')}: ${Formatters.rupees(surplus.abs())}',
+                        style: pw.TextStyle(
+                          font: boldFont,
+                          fontSize: 9.5,
+                          color: surplus >= 0 ? _good : _bad,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          pw.SizedBox(height: 28),
-          _signatures(baseFont, boldFont, isEnglish),
-        ],
+            pw.Spacer(),
+            _signatures(baseFont, boldFont, isEnglish),
+            pw.SizedBox(height: 10),
+            _footer(baseFont, isEnglish),
+          ],
+        ),
       ),
     );
 
@@ -153,74 +197,109 @@ class FinancialReportsPdf {
     final bankBal = netForMode('bank');
     final upiBal = netForMode('upi');
     final otherBal = netForMode('unknown');
+    final totalAssets = cashBal + bankBal + upiBal + otherBal;
     final pendingReceivable = contributors.fold<int>(0, (s, c) => s + c.pendingAmount);
 
-    final title = isEnglish ? 'Balance Sheet' : 'ताळेबंद पत्रक (Balance Sheet)';
-    final asOf = '${isEnglish ? 'As of' : 'दिनांक'}: ${Formatters.shortDate(DateTime.now())}';
+    final leftRows = <_TLine>[
+      _TLine(isEnglish ? 'General / Mandal Fund' : 'मंडळ सामान्य निधी', 0, bold: true, isHeader: true),
+      _TLine(
+        isEnglish ? '   Opening Balance' : '   सुरुवातीची शिल्लक',
+        openingBalance,
+      ),
+      _TLine(
+        surplus >= 0
+            ? (isEnglish ? '   Add: Net Surplus' : '   अधिक: चालू वर्षातील शिल्लक')
+            : (isEnglish ? '   Less: Net Deficit' : '   वजा: चालू वर्षातील तूट'),
+        surplus,
+        highlightColor: surplus >= 0 ? _good : _bad,
+      ),
+      _TLine(
+        isEnglish ? 'Closing Mandal Fund' : 'अखेरचा मंडळ निधी',
+        totalFunds,
+        bold: true,
+        highlightColor: _wine,
+      ),
+    ];
+
+    final rightRows = <_TLine>[
+      _TLine(isEnglish ? 'Cash & Bank Balances' : 'रोख व बँक शिल्लक', 0, bold: true, isHeader: true),
+      _TLine(isEnglish ? '   Cash in Hand' : '   हातातील रोख शिल्लक', cashBal),
+      _TLine(isEnglish ? '   Bank Balance' : '   बँक खात्यातील शिल्लक', bankBal),
+      _TLine(isEnglish ? '   UPI / Digital Balance' : '   UPI / डिजिटल शिल्लक', upiBal),
+      if (otherBal != 0)
+        _TLine(isEnglish ? '   Other / Unrecorded' : '   इतर / नोंद नाही', otherBal),
+    ];
+
+    final asOf = Formatters.shortDate(DateTime.now());
+    final title = isEnglish ? 'BALANCE SHEET' : 'ताळेबंद पत्रक (BALANCE SHEET)';
+    final subtitle = isEnglish
+        ? 'As on $asOf  |  Festival Year: $seasonYear'
+        : 'दिनांक $asOf रोजी  |  उत्सव वर्ष: ${Formatters.seasonYearLabel(seasonYear, isEnglish: false)}';
 
     doc.addPage(
-      pw.MultiPage(
+      pw.Page(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(28),
-        build: (_) => [
-          _header(logo, title, '$asOf  •  ${Formatters.seasonYearLabel(seasonYear, isEnglish: isEnglish)}', baseFont, boldFont, isEnglish),
-          pw.SizedBox(height: 18),
-          _sectionTitle(isEnglish ? 'LIABILITIES & FUNDS' : 'देयता व निधी', boldFont, _wine),
-          _kvTable(
-            rows: [
-              [
-                isEnglish ? 'Opening Balance (Mandal Fund)' : 'सुरुवातीची शिल्लक (मंडळ निधी)',
-                Formatters.rupees(openingBalance),
-              ],
-              [
-                surplus >= 0
-                    ? (isEnglish ? 'Add: Current Year Surplus' : 'अधिक: चालू वर्षातील शिल्लक')
-                    : (isEnglish ? 'Less: Current Year Deficit' : 'वजा: चालू वर्षातील तूट'),
-                Formatters.rupees(surplus),
-              ],
-            ],
-            emptyText: '-',
-            totalLabel: isEnglish ? 'Total Funds & Liabilities' : 'एकूण निधी व देयता',
-            totalValue: Formatters.rupees(totalFunds),
-            totalColor: _wine,
-            baseFont: baseFont,
-            boldFont: boldFont,
-          ),
-          pw.SizedBox(height: 18),
-          _sectionTitle(isEnglish ? 'ASSETS (Closing Balances)' : 'मालमत्ता व शिल्लक', boldFont, _accent),
-          _kvTable(
-            rows: [
-              [isEnglish ? 'Cash in Hand (incl. Opening)' : 'हातातील रोख शिल्लक', Formatters.rupees(cashBal)],
-              [isEnglish ? 'UPI Balance' : 'UPI शिल्लक', Formatters.rupees(upiBal)],
-              [isEnglish ? 'Bank Balance' : 'बँक शिल्लक', Formatters.rupees(bankBal)],
-              if (otherBal != 0)
-                [isEnglish ? 'Other / Unrecorded Mode' : 'इतर / नोंद नाही', Formatters.rupees(otherBal)],
-            ],
-            emptyText: '-',
-            totalLabel: isEnglish ? 'Total Assets' : 'एकूण मालमत्ता',
-            totalValue: Formatters.rupees(cashBal + upiBal + bankBal + otherBal),
-            totalColor: _accent,
-            baseFont: baseFont,
-            boldFont: boldFont,
-          ),
-          pw.SizedBox(height: 14),
-          pw.Container(
-            padding: const pw.EdgeInsets.all(10),
-            decoration: pw.BoxDecoration(
-              color: _soft,
-              borderRadius: pw.BorderRadius.circular(6),
-              border: pw.Border.all(color: _line),
+        margin: const pw.EdgeInsets.all(26),
+        build: (context) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            _letterhead(logo, title, subtitle, baseFont, boldFont, isEnglish),
+            pw.SizedBox(height: 14),
+            _tAccountTable(
+              leftHeader: isEnglish ? 'Funds & Liabilities' : 'निधी व देयता',
+              rightHeader: isEnglish ? 'Assets & Balances' : 'मालमत्ता व शिल्लक',
+              amountHeader: isEnglish ? 'Amount (₹)' : 'रक्कम (₹)',
+              leftRows: leftRows,
+              rightRows: rightRows,
+              leftTotal: totalFunds,
+              rightTotal: totalAssets,
+              baseFont: baseFont,
+              boldFont: boldFont,
+              isEnglish: isEnglish,
             ),
-            child: pw.Text(
-              isEnglish
-                  ? 'Note: Pending contributions receivable (not yet received in cash basis): ${Formatters.rupees(pendingReceivable)}'
-                  : 'टीप: बाकी येणे वर्गणी (जमा झाल्यावर शिल्लकेत समाविष्ट होईल): ${Formatters.rupees(pendingReceivable)}',
-              style: pw.TextStyle(font: baseFont, fontSize: 10, color: PdfColors.brown800),
+            pw.SizedBox(height: 14),
+            // Notes to Accounts (CA standard)
+            pw.Container(
+              padding: const pw.EdgeInsets.all(10),
+              decoration: pw.BoxDecoration(
+                color: _soft,
+                border: pw.Border.all(color: _line, width: 0.8),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    isEnglish ? 'Notes to Accounts:' : 'हिशोबाच्या टीपा (Notes to Accounts):',
+                    style: pw.TextStyle(font: boldFont, fontSize: 9.5, color: _wine),
+                  ),
+                  pw.SizedBox(height: 4),
+                  pw.Text(
+                    isEnglish
+                        ? '1. Accounting Basis: Prepared on Cash Basis from live Mandal records.'
+                        : '१. हिशोब पद्धत: हा ताळेबंद रोख पद्धतीवर (Cash Basis) आधारित आहे.',
+                    style: pw.TextStyle(font: baseFont, fontSize: 8.8),
+                  ),
+                  pw.Text(
+                    isEnglish
+                        ? '2. Memo — Pending Contributions Receivable (not included in Assets): ${Formatters.rupees(pendingReceivable)}'
+                        : '२. नोंद — बाकी येणे वर्गणी (अजून जमा नसल्यामुळे मालमत्तेत धरलेली नाही): ${Formatters.rupees(pendingReceivable)}',
+                    style: pw.TextStyle(font: baseFont, fontSize: 8.8),
+                  ),
+                  pw.Text(
+                    isEnglish
+                        ? '3. Records Included: ${contributors.length} contributors, ${payments.length} receipts, ${expenses.length} expense vouchers.'
+                        : '३. समाविष्ट नोंदी: ${contributors.length} वर्गणीदार, ${payments.length} भरणा पावत्या, ${expenses.length} खर्च नोंदी.',
+                    style: pw.TextStyle(font: baseFont, fontSize: 8.8),
+                  ),
+                ],
+              ),
             ),
-          ),
-          pw.SizedBox(height: 28),
-          _signatures(baseFont, boldFont, isEnglish),
-        ],
+            pw.Spacer(),
+            _signatures(baseFont, boldFont, isEnglish),
+            pw.SizedBox(height: 10),
+            _footer(baseFont, isEnglish),
+          ],
+        ),
       ),
     );
 
@@ -236,7 +315,7 @@ class FinancialReportsPdf {
     }
   }
 
-  static pw.Widget _header(
+  static pw.Widget _letterhead(
     pw.MemoryImage? logo,
     String title,
     String subtitle,
@@ -244,106 +323,163 @@ class FinancialReportsPdf {
     pw.Font boldFont,
     bool isEnglish,
   ) {
-    return pw.Container(
-      padding: const pw.EdgeInsets.all(14),
-      decoration: pw.BoxDecoration(
-        color: _wine,
-        borderRadius: pw.BorderRadius.circular(8),
-      ),
-      child: pw.Row(
-        children: [
-          if (logo != null) ...[
-            pw.ClipOval(child: pw.Image(logo, width: 48, height: 48, fit: pw.BoxFit.cover)),
-            pw.SizedBox(width: 12),
-          ],
-          pw.Expanded(
-            child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Text(
-                  isEnglish ? AppConstants.mandalNameEn : AppConstants.mandalNameMr,
-                  style: pw.TextStyle(font: boldFont, fontSize: 14, color: PdfColors.white),
-                ),
-                pw.Text(
-                  isEnglish
-                      ? 'Est. ${AppConstants.mandalEstYear}  •  Reg. No. ${AppConstants.mandalRegEn}'
-                      : 'स्थापना: १९८९  •  रजि. क्र. ${AppConstants.mandalRegMr}',
-                  style: pw.TextStyle(font: baseFont, fontSize: 9.5, color: PdfColors.grey200),
-                ),
-                pw.SizedBox(height: 4),
-                pw.Text(title, style: pw.TextStyle(font: boldFont, fontSize: 12, color: const PdfColor.fromInt(0xFFE3B36C))),
-                pw.Text(subtitle, style: pw.TextStyle(font: baseFont, fontSize: 9.5, color: PdfColors.white)),
-              ],
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      children: [
+        pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: const pw.BoxDecoration(
+            border: pw.Border(
+              top: pw.BorderSide(color: _wine, width: 3),
+              bottom: pw.BorderSide(color: _wine, width: 1.5),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  static pw.Widget _sectionTitle(String text, pw.Font boldFont, PdfColor color) {
-    return pw.Padding(
-      padding: const pw.EdgeInsets.only(bottom: 6),
-      child: pw.Text(text, style: pw.TextStyle(font: boldFont, fontSize: 12, color: color)),
-    );
-  }
-
-  static pw.Widget _kvTable({
-    required List<List<String>> rows,
-    required String emptyText,
-    required String totalLabel,
-    required String totalValue,
-    required PdfColor totalColor,
-    required pw.Font baseFont,
-    required pw.Font boldFont,
-  }) {
-    return pw.Table(
-      border: pw.TableBorder.all(color: _line, width: 0.7),
-      columnWidths: const {
-        0: pw.FlexColumnWidth(3),
-        1: pw.FlexColumnWidth(1.3),
-      },
-      children: [
-        if (rows.isEmpty)
-          pw.TableRow(
+          child: pw.Row(
             children: [
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(8),
-                child: pw.Text(emptyText, style: pw.TextStyle(font: baseFont, fontSize: 10.5, color: PdfColors.grey600)),
+              if (logo != null) ...[
+                pw.ClipOval(child: pw.Image(logo, width: 52, height: 52, fit: pw.BoxFit.cover)),
+                pw.SizedBox(width: 12),
+              ],
+              pw.Expanded(
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.center,
+                  children: [
+                    pw.Text(
+                      isEnglish ? AppConstants.mandalNameEn.toUpperCase() : AppConstants.mandalNameMr,
+                      textAlign: pw.TextAlign.center,
+                      style: pw.TextStyle(font: boldFont, fontSize: 15, color: _wine),
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      isEnglish
+                          ? 'Est. ${AppConstants.mandalEstYear}  |  Reg. No. ${AppConstants.mandalRegEn}'
+                          : 'स्थापना: १९८९  |  नोंदणी क्र. ${AppConstants.mandalRegMr} ठाणे',
+                      style: pw.TextStyle(font: baseFont, fontSize: 9, color: PdfColors.brown800),
+                    ),
+                    pw.Text(
+                      isEnglish
+                          ? 'Chakkinaka, Poona Link Road, Tisgaon, Kalyan (E) 421306'
+                          : 'चक्कीनाका, पुना लिंक रोड, तिसगांव, कल्याण (पूर्व) ४२१ ३०६',
+                      style: pw.TextStyle(font: baseFont, fontSize: 8.5, color: PdfColors.grey700),
+                    ),
+                  ],
+                ),
               ),
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(8),
-                child: pw.Text('-', textAlign: pw.TextAlign.right, style: pw.TextStyle(font: baseFont, fontSize: 10.5)),
+              if (logo != null) pw.SizedBox(width: 52),
+            ],
+          ),
+        ),
+        pw.Container(
+          padding: const pw.EdgeInsets.symmetric(vertical: 6),
+          color: _wine,
+          child: pw.Column(
+            children: [
+              pw.Text(
+                title,
+                style: pw.TextStyle(font: boldFont, fontSize: 11.5, color: PdfColors.white),
+              ),
+              pw.Text(
+                subtitle,
+                style: pw.TextStyle(font: baseFont, fontSize: 8.5, color: const PdfColor.fromInt(0xFFF3D29B)),
               ),
             ],
           ),
-        ...rows.map((r) => pw.TableRow(
-              children: [
-                pw.Padding(
-                  padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                  child: pw.Text(r[0], style: pw.TextStyle(font: baseFont, fontSize: 10.5)),
-                ),
-                pw.Padding(
-                  padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                  child: pw.Text(r[1], textAlign: pw.TextAlign.right, style: pw.TextStyle(font: boldFont, fontSize: 10.5)),
-                ),
-              ],
-            )),
+        ),
+      ],
+    );
+  }
+
+  static pw.Widget _tAccountTable({
+    required String leftHeader,
+    required String rightHeader,
+    required String amountHeader,
+    required List<_TLine> leftRows,
+    required List<_TLine> rightRows,
+    required int leftTotal,
+    required int rightTotal,
+    required pw.Font baseFont,
+    required pw.Font boldFont,
+    required bool isEnglish,
+  }) {
+    final rowCount = leftRows.length > rightRows.length ? leftRows.length : rightRows.length;
+    final safeRowCount = rowCount < 6 ? 6 : rowCount;
+
+    pw.Widget cell(String text, {bool bold = false, pw.TextAlign align = pw.TextAlign.left, PdfColor? color, bool header = false}) {
+      return pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+        child: pw.Text(
+          text,
+          textAlign: align,
+          style: pw.TextStyle(
+            font: (bold || header) ? boldFont : baseFont,
+            fontSize: header ? 9.5 : 9.2,
+            color: color ?? PdfColors.grey900,
+          ),
+        ),
+      );
+    }
+
+    return pw.Table(
+      border: pw.TableBorder.all(color: _line, width: 0.7),
+      columnWidths: const {
+        0: pw.FlexColumnWidth(2.6),
+        1: pw.FlexColumnWidth(1.2),
+        2: pw.FlexColumnWidth(2.6),
+        3: pw.FlexColumnWidth(1.2),
+      },
+      children: [
+        // Column Headers
         pw.TableRow(
-          decoration: const pw.BoxDecoration(color: _soft),
+          decoration: const pw.BoxDecoration(color: _headerBg),
           children: [
-            pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: pw.Text(totalLabel, style: pw.TextStyle(font: boldFont, fontSize: 11, color: totalColor)),
+            cell(leftHeader, header: true, color: _wine),
+            cell(amountHeader, header: true, align: pw.TextAlign.right, color: _wine),
+            cell(rightHeader, header: true, color: _wine),
+            cell(amountHeader, header: true, align: pw.TextAlign.right, color: _wine),
+          ],
+        ),
+        // Body rows
+        for (int i = 0; i < safeRowCount; i++)
+          pw.TableRow(
+            children: [
+              i < leftRows.length
+                  ? cell(leftRows[i].label, bold: leftRows[i].bold, color: leftRows[i].highlightColor)
+                  : cell(' '),
+              i < leftRows.length && !leftRows[i].isHeader
+                  ? cell(
+                      Formatters.rupees(leftRows[i].amount).replaceAll('₹', ''),
+                      bold: leftRows[i].bold,
+                      align: pw.TextAlign.right,
+                      color: leftRows[i].highlightColor,
+                    )
+                  : cell(' '),
+              i < rightRows.length
+                  ? cell(rightRows[i].label, bold: rightRows[i].bold, color: rightRows[i].highlightColor)
+                  : cell(' '),
+              i < rightRows.length && !rightRows[i].isHeader
+                  ? cell(
+                      Formatters.rupees(rightRows[i].amount).replaceAll('₹', ''),
+                      bold: rightRows[i].bold,
+                      align: pw.TextAlign.right,
+                      color: rightRows[i].highlightColor,
+                    )
+                  : cell(' '),
+            ],
+          ),
+        // Grand Total Row (classic double-line style via thicker top/bottom border)
+        pw.TableRow(
+          decoration: const pw.BoxDecoration(
+            color: _headerBg,
+            border: pw.Border(
+              top: pw.BorderSide(color: _wine, width: 1.5),
+              bottom: pw.BorderSide(color: _wine, width: 2.0),
             ),
-            pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: pw.Text(
-                totalValue,
-                textAlign: pw.TextAlign.right,
-                style: pw.TextStyle(font: boldFont, fontSize: 11.5, color: totalColor),
-              ),
-            ),
+          ),
+          children: [
+            cell(isEnglish ? 'TOTAL' : 'एकूण', bold: true, color: _wine),
+            cell(Formatters.rupees(leftTotal), bold: true, align: pw.TextAlign.right, color: _wine),
+            cell(isEnglish ? 'TOTAL' : 'एकूण', bold: true, color: _wine),
+            cell(Formatters.rupees(rightTotal), bold: true, align: pw.TextAlign.right, color: _wine),
           ],
         ),
       ],
@@ -353,9 +489,13 @@ class FinancialReportsPdf {
   static pw.Widget _signatures(pw.Font baseFont, pw.Font boldFont, bool isEnglish) {
     pw.Widget sig(String label) => pw.Column(
           children: [
-            pw.Container(width: 110, height: 1, color: PdfColors.grey700),
+            pw.Container(width: 115, height: 0.8, color: PdfColors.grey700),
             pw.SizedBox(height: 4),
-            pw.Text(label, style: pw.TextStyle(font: boldFont, fontSize: 10, color: PdfColors.grey800)),
+            pw.Text(label, style: pw.TextStyle(font: boldFont, fontSize: 9.5, color: PdfColors.grey900)),
+            pw.Text(
+              isEnglish ? AppConstants.mandalNameEn : 'गो. कृ. न. रहिवासी मंडळ',
+              style: pw.TextStyle(font: baseFont, fontSize: 7.5, color: PdfColors.grey600),
+            ),
           ],
         );
 
@@ -368,4 +508,44 @@ class FinancialReportsPdf {
       ],
     );
   }
+
+  static pw.Widget _footer(pw.Font baseFont, bool isEnglish) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.only(top: 6),
+      decoration: const pw.BoxDecoration(
+        border: pw.Border(top: pw.BorderSide(color: _line, width: 0.6)),
+      ),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Text(
+            isEnglish
+                ? 'Generated on ${Formatters.shortDate(DateTime.now())}  •  Computer Generated Statement'
+                : 'तयार दिनांक: ${Formatters.shortDate(DateTime.now())}  •  संगणकीय हिशोब पत्रक',
+            style: pw.TextStyle(font: baseFont, fontSize: 7.8, color: PdfColors.grey600),
+          ),
+          pw.Text(
+            'Reg. No. ${AppConstants.mandalRegEn}',
+            style: pw.TextStyle(font: baseFont, fontSize: 7.8, color: PdfColors.grey600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TLine {
+  const _TLine(
+    this.label,
+    this.amount, {
+    this.bold = false,
+    this.highlightColor,
+    this.isHeader = false,
+  });
+
+  final String label;
+  final int amount;
+  final bool bold;
+  final PdfColor? highlightColor;
+  final bool isHeader;
 }

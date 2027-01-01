@@ -6,19 +6,19 @@
 
 ## 📥 Direct Download (Android APK)
 
-- **Download File:** [Gopal_Krishna_Mandal_v1.1.2.apk](releases/Gopal_Krishna_Mandal_v1.1.2.apk)
-- **Version:** `1.1.2` (Build `4`)
+- **Download File:** [Gopal_Krishna_Mandal_v1.1.3.apk](releases/Gopal_Krishna_Mandal_v1.1.3.apk)
+- **Version:** `1.1.3` (Build `5`)
 - **File Size:** Latest release
 - **Platform:** Android 5.0 (Lollipop) आणि त्यापुढील सर्व Android फोन
 - **Language:** मराठी / English
 
-> **टीप (GitHub वर upload केल्यास):** GitHub Releases किंवा Repo मधून `releases/Gopal_Krishna_Mandal_v1.1.2.apk` वर क्लिक करून **Download raw file** दाबा.
+> **टीप (GitHub वर upload केल्यास):** GitHub Releases किंवा Repo मधून `releases/Gopal_Krishna_Mandal_v1.1.3.apk` वर क्लिक करून **Download raw file** दाबा.
 
 ---
 
 ## 📲 फोनवर Install कसे करावे? (मराठी)
 
-1. वर दिलेल्या **`Gopal_Krishna_Mandal_v1.1.2.apk`** लिंकवर क्लिक करून file डाउनलोड करा.
+1. वर दिलेल्या **`Gopal_Krishna_Mandal_v1.1.3.apk`** लिंकवर क्लिक करून file डाउनलोड करा.
 2. डाउनलोड पूर्ण झाल्यावर Notification किंवा **Files / Downloads** folder मधून APK file उघडा.
 3. जर **"For your security, your phone is not allowed to install unknown apps"** असा मेसेज आला, तर **Settings → Allow from this source** चालू करा.
 4. **Install** बटण दाबा आणि installation पूर्ण झाल्यावर **Open** करा.
@@ -34,7 +34,7 @@
 
 ## 📲 How to Install (English)
 
-1. Tap **`Gopal_Krishna_Mandal_v1.1.2.apk`** above to download the installer.
+1. Tap **`Gopal_Krishna_Mandal_v1.1.3.apk`** above to download the installer.
 2. Open the downloaded APK from your Notifications or **Downloads** folder.
 3. If prompted, enable **Allow from this source** in your phone's settings.
 4. Tap **Install**, then **Open** once installation completes.

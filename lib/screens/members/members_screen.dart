@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
@@ -36,7 +36,9 @@ class MembersScreen extends StatelessWidget {
               ),
             ],
           ),
-          body: committee.isEmpty
+          body: SafeArea(
+            top: false,
+            child: committee.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(20),
                   child: Center(
@@ -98,6 +100,7 @@ class MembersScreen extends StatelessWidget {
                     );
                   },
                 ),
+        ),
         );
       },
     );

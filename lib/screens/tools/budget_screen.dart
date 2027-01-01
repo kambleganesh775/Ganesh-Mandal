@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
@@ -65,9 +65,11 @@ class BudgetScreen extends StatelessWidget {
       builder: (context, _) {
         return Scaffold(
           appBar: AppBar(title: Text(l10n.t('अंदाजपत्रक', 'Budget'))),
-          body: ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: AppConstants.expenseCategories.length,
+          body: SafeArea(
+            top: false,
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+              itemCount: AppConstants.expenseCategories.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, i) {
               final cat = AppConstants.expenseCategories[i];
@@ -130,6 +132,7 @@ class BudgetScreen extends StatelessWidget {
                 ),
               );
             },
+          ),
           ),
         );
       },

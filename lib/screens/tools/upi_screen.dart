@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -114,9 +114,11 @@ class _UpiScreenState extends State<UpiScreen> {
 
         return Scaffold(
           appBar: AppBar(title: Text(l10n.t('थेट UPI पेमेंट', 'Direct UPI payment'))),
-          body: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
+          body: SafeArea(
+            top: false,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+              children: [
               TextField(
                 controller: _amountCtrl,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -167,6 +169,7 @@ class _UpiScreenState extends State<UpiScreen> {
                 ),
               ],
             ],
+          ),
           ),
         );
       },

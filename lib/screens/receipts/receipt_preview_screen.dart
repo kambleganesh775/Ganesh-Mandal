@@ -172,9 +172,11 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.t('पावती पूर्वदर्शन', 'Receipt preview'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          children: [
           SegmentedButton<String>(
             segments: [
               const ButtonSegment(value: 'mr', label: Text('मराठी')),
@@ -324,6 +326,7 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
             label: Text(l10n.t('PDF प्रिंट / सेव्ह', 'Print / Save PDF')),
           ),
         ],
+      ),
       ),
     );
   }

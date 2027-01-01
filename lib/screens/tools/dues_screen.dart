@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/app_constants.dart';
@@ -39,9 +39,11 @@ class DuesScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
               title: Text(l10n.t('बाकी वर्गणी', 'Pending contributions'))),
-          body: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
+          body: SafeArea(
+            top: false,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+              children: [
               Text(
                 '${l10n.t('एकूण बाकी', 'Total pending')}: ${Formatters.rupees(controller.totalPending)}',
                 style: const TextStyle(
@@ -144,6 +146,7 @@ class DuesScreen extends StatelessWidget {
                   );
                 }),
             ],
+          ),
           ),
         );
       },

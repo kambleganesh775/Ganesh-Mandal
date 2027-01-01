@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:csv/csv.dart';
 import 'package:flutter/material.dart';
@@ -96,49 +96,123 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final ctrl = widget.controller;
     final l10n = ctrl.l10n;
     final year = ctrl.activeSeason?.seasonYear ?? DateTime.now().year;
+    final contribMap = {for (final c in ctrl.contributors) c.id: c};
+
+    final filteredPayments = ctrl.payments.where((p) {
+      if (_selectedMonth == 'all') return true;
+      return Formatters.isoDate(p.paymentDate).substring(0, 7) == _selectedMonth;
+    }).toList();
+
+    final filteredExpenses = ctrl.expenses.where((e) {
+      if (_selectedMonth == 'all') return true;
+      final key = e.expenseDate != null ? Formatters.isoDate(e.expenseDate!).substring(0, 7) : 'undated';
+      return key == _selectedMonth;
+    }).toList();
+
+    final totalIn = filteredPayments.fold<int>(0, (s, p) => s + p.amount);
+    final totalOut = filteredExpenses.fold<int>(0, (s, e) => s + e.amount);
+    final surplus = totalIn - totalOut;
+    final opening = _selectedMonth == 'all' ? ctrl.openingBalance : 0;
+    final pendingReceivable = ctrl.contributors.fold<int>(0, (s, c) => s + c.pendingAmount);
+
+    // Combine chronological ledger entries with running balance
+    final entries = <Map<String, dynamic>>[
+      ...filteredPayments.map((p) {
+        final r = ctrl.receiptForPayment(p.id);
+        final catKey = contribMap[p.contributorId]?.category ?? 'unclassified';
+        return {
+          'date': p.paymentDate,
+          'ref': r?.receiptNumber ?? '-',
+          'particulars': 'Contribution - ${p.displayName(isEnglish: l10n.isEnglish)}',
+          'category': AppConstants.contributorCategoryLabel(catKey, isEnglish: true),
+          'mode': AppConstants.paymentModeLabel(p.paymentMode, isEnglish: true),
+          'debit': 0,
+          'credit': p.amount,
+        };
+      }),
+      ...filteredExpenses.map((e) => {
+            'date': e.expenseDate ?? DateTime(year, 1, 1),
+            'hasDate': e.expenseDate != null,
+            'ref': 'EXP',
+            'particulars': e.displayName(isEnglish: l10n.isEnglish),
+            'category': AppConstants.expenseCategoryLabel(e.category, isEnglish: true),
+            'mode': AppConstants.paymentModeLabel(e.paymentMode, isEnglish: true),
+            'debit': e.amount,
+            'credit': 0,
+          }),
+    ]..sort((a, b) => (a['date'] as DateTime).compareTo(b['date'] as DateTime));
 
     final rows = <List<dynamic>>[
-      ['Year', 'Type', 'Name', 'Amount', 'Mode', 'Date', 'Receipt Number'],
+      [AppConstants.mandalNameEn.toUpperCase()],
+      ['Est. ${AppConstants.mandalEstYear}', 'Reg. No. ${AppConstants.mandalRegEn}'],
+      ['STATEMENT OF ACCOUNTS & TRANSACTION LEDGER'],
+      ['Festival Year', year, 'Period', _selectedMonth == 'all' ? 'Full Year' : _selectedMonth],
+      ['Generated On', Formatters.shortDate(DateTime.now())],
+      [],
+      ['FINANCIAL SUMMARY', 'Amount (INR)'],
+      if (_selectedMonth == 'all') ['Opening Balance', opening],
+      ['Total Income (Contributions)', totalIn],
+      ['Total Expenditure (Expenses)', totalOut],
+      [surplus >= 0 ? 'Net Surplus (Profit)' : 'Net Deficit (Loss)', surplus],
+      if (_selectedMonth == 'all') ['Closing Balance', opening + surplus],
+      ['Memo: Pending Contributions Receivable', pendingReceivable],
+      [],
+      [
+        'Sr. No.',
+        'Date',
+        'Receipt / Ref No.',
+        'Particulars',
+        'Category',
+        'Payment Mode',
+        'Debit / Expense (INR)',
+        'Credit / Income (INR)',
+        'Running Balance (INR)',
+      ],
     ];
 
-    for (final p in ctrl.payments) {
-      final monthKey = Formatters.isoDate(p.paymentDate).substring(0, 7);
-      if (_selectedMonth != 'all' && monthKey != _selectedMonth) continue;
-      final r = ctrl.receiptForPayment(p.id);
+    int running = opening;
+    for (int i = 0; i < entries.length; i++) {
+      final item = entries[i];
+      final debit = item['debit'] as int;
+      final credit = item['credit'] as int;
+      running = running + credit - debit;
+      final dateStr = item['hasDate'] == false ? '-' : Formatters.shortDate(item['date'] as DateTime);
       rows.add([
-        year,
-        'Income',
-        p.displayName(isEnglish: l10n.isEnglish),
-        p.amount,
-        AppConstants.paymentModeLabel(p.paymentMode, isEnglish: l10n.isEnglish),
-        Formatters.isoDate(p.paymentDate),
-        r?.receiptNumber ?? '',
+        i + 1,
+        dateStr,
+        item['ref'],
+        item['particulars'],
+        item['category'],
+        item['mode'],
+        debit > 0 ? debit : '',
+        credit > 0 ? credit : '',
+        running,
       ]);
     }
 
-    for (final e in ctrl.expenses) {
-      final monthKey = e.expenseDate != null ? Formatters.isoDate(e.expenseDate!).substring(0, 7) : 'undated';
-      if (_selectedMonth != 'all' && monthKey != _selectedMonth) continue;
-      rows.add([
-        year,
-        'Expense',
-        e.displayName(isEnglish: l10n.isEnglish),
-        e.amount,
-        AppConstants.paymentModeLabel(e.paymentMode, isEnglish: l10n.isEnglish),
-        e.expenseDate != null ? Formatters.isoDate(e.expenseDate!) : '',
-        '',
-      ]);
-    }
+    rows.add([
+      '',
+      '',
+      '',
+      'TOTAL',
+      '',
+      '',
+      totalOut,
+      totalIn,
+      running,
+    ]);
 
     final csvData = const ListToCsvConverter().convert(rows);
     try {
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/mandal-report-$year.csv');
+      final file = File('${dir.path}/Gopal_Krishna_Mandal_Ledger_$year.csv');
       await file.writeAsString('\uFEFF$csvData');
-      await Share.shareXFiles([XFile(file.path)], text: 'Mandal Report $year');
+      await Share.shareXFiles([XFile(file.path)], text: 'Mandal Statement & Ledger - $year');
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ErrorFormatter.friendly(e, isEnglish: l10n.isEnglish))),
+        );
       }
     }
   }
@@ -170,9 +244,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.t('हिशोब रिपोर्ट', 'Financial report'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          children: [
           DropdownButtonFormField<String>(
             initialValue: _selectedMonth,
             decoration: InputDecoration(labelText: l10n.t('कालावधी', 'Period')),
@@ -299,6 +375,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             label: Text(l10n.t('CSV रिपोर्ट शेअर / डाउनलोड', 'Export CSV report')),
           ),
         ],
+      ),
       ),
     );
   }

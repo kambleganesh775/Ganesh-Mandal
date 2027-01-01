@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/config/app_permissions.dart';
@@ -183,9 +183,11 @@ class SettingsScreen extends StatelessWidget {
         final archived = controller.seasons.where((s) => !s.isActive).toList();
         return Scaffold(
           appBar: AppBar(title: Text(l10n.navSettings)),
-          body: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
+          body: SafeArea(
+            top: false,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+              children: [
               Card(
                 child: ListTile(
                   leading: const CircleAvatar(
@@ -346,14 +348,16 @@ class SettingsScreen extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: () async {
                   await controller.auth.signOut();
-                  if (context.mounted)
+                  if (context.mounted) {
                     Navigator.popUntil(context, (r) => r.isFirst);
+                  }
                 },
                 icon: const Icon(Icons.logout_rounded, color: AppTheme.bad),
                 label: Text(l10n.logout,
                     style: const TextStyle(color: AppTheme.bad)),
               ),
             ],
+          ),
           ),
         );
       },

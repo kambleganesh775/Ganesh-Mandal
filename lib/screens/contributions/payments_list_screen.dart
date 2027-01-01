@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/config/app_permissions.dart';
@@ -68,7 +68,9 @@ class PaymentsListScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
               title: Text(l10n.t('भरण्याच्या नोंदी', 'Payment entries'))),
-          body: items.isEmpty
+          body: SafeArea(
+            top: false,
+            child: items.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(20),
                   child: Center(
@@ -168,6 +170,7 @@ class PaymentsListScreen extends StatelessWidget {
                     );
                   },
                 ),
+        ),
         );
       },
     );
