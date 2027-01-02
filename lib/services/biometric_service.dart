@@ -8,6 +8,7 @@ class BiometricService {
   BiometricService._();
 
   static const String _prefKey = 'biometric_lock_enabled';
+  static const String _promptPrefix = 'biometric_prompt_shown_';
   static final LocalAuthentication _auth = LocalAuthentication();
 
   static Future<bool> isEnabled() async {
@@ -18,6 +19,16 @@ class BiometricService {
   static Future<void> setEnabled(bool enabled) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_prefKey, enabled);
+  }
+
+  static Future<bool> hasPrompted(String userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('$_promptPrefix$userId') ?? false;
+  }
+
+  static Future<void> markPrompted(String userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('$_promptPrefix$userId', true);
   }
 
   static Future<bool> isSupported() async {

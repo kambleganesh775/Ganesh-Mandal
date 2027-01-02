@@ -54,11 +54,20 @@ class _MandalAppState extends State<MandalApp> with WidgetsBindingObserver {
       final paused = _pausedAt;
       _pausedAt = null;
       if (paused != null &&
-          _biometricRequired &&
-          _biometricUnlocked &&
           DateTime.now().difference(paused) >= _autoLockDelay) {
-        if (mounted) setState(() => _biometricUnlocked = false);
+        _lockIfBiometricEnabled();
       }
+    }
+  }
+
+  Future<void> _lockIfBiometricEnabled() async {
+    final enabled = await BiometricService.isEnabled();
+    if (!mounted) return;
+    if (enabled != _biometricRequired) {
+      setState(() => _biometricRequired = enabled);
+    }
+    if (enabled && _biometricUnlocked) {
+      setState(() => _biometricUnlocked = false);
     }
   }
 

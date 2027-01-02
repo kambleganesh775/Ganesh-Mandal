@@ -1,9 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_formatter.dart';
 import '../../core/utils/formatters.dart';
+import '../../services/biometric_service.dart';
 import '../../state/app_controller.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/state_views.dart';
@@ -26,6 +27,82 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybePromptBiometric());
+  }
+
+  Future<void> _maybePromptBiometric() async {
+    final userId = widget.controller.auth.currentUser?.id;
+    if (userId == null || userId.isEmpty) return;
+
+    final supported = await BiometricService.isSupported();
+    if (!supported) return;
+
+    final enabled = await BiometricService.isEnabled();
+    if (enabled) return;
+
+    final prompted = await BiometricService.hasPrompted(userId);
+    if (prompted || !mounted) return;
+
+    final l10n = widget.controller.l10n;
+    final enable = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(
+          Icons.fingerprint_rounded,
+          color: AppTheme.accent,
+          size: 40,
+        ),
+        title: Text(
+          l10n.t('बायोमेट्रिक लॉक चालू करायचे का?', 'Enable biometric lock?'),
+          textAlign: TextAlign.center,
+        ),
+        content: Text(
+          l10n.t(
+            'पुढील वेळी ॲप उघडताना Fingerprint / Face ID / फोन PIN ने सुरक्षित आणि जलद अनलॉक करता येईल. हे तुम्ही सेटिंग्जमधून कधीही बदलू शकता.',
+            'Unlock the app faster and securely with Fingerprint / Face ID / Device PIN next time. You can change this anytime in Settings.',
+          ),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.t('नंतर', 'Not now')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.t('चालू करा', 'Enable')),
+          ),
+        ],
+      ),
+    );
+
+    await BiometricService.markPrompted(userId);
+    if (enable != true || !mounted) return;
+
+    final ok = await BiometricService.authenticate(
+      reason: l10n.t(
+        'बायोमेट्रिक लॉक चालू करण्यासाठी सत्यापित करा',
+        'Verify to enable biometric app lock',
+      ),
+    );
+    if (!ok || !mounted) return;
+
+    await BiometricService.setEnabled(true);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.t('बायोमेट्रिक लॉक चालू झाले!', 'Biometric app lock enabled!'),
+          ),
+        ),
+      );
+    }
+  }
 
   void _goTo(int index) {
     if (index >= 0 && index < 5) {
