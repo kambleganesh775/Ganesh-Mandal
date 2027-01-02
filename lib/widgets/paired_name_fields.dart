@@ -34,11 +34,6 @@ class PairedNameFields extends StatelessWidget {
             labelText: englishLabel,
             counterText: '',
           ),
-          onChanged: (value) {
-            if (autoSuggest && marathiController.text.trim().isEmpty) {
-              return;
-            }
-          },
         ),
         const SizedBox(height: 12),
         TextFormField(

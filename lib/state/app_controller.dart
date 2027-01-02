@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -138,8 +138,12 @@ class AppController extends ChangeNotifier {
       if (!(profile?.isApproved ?? false)) {
         return;
       }
-      settings = await toolsService.fetchSettings();
-      seasons = await seasonsService.fetchSeasons();
+      final boot = await Future.wait<dynamic>([
+        toolsService.fetchSettings(),
+        seasonsService.fetchSeasons(),
+      ]);
+      settings = boot[0];
+      seasons = boot[1];
       activeSeason = seasons.isEmpty
           ? null
           : seasons.firstWhere((s) => s.isActive, orElse: () => seasons.first);
@@ -167,8 +171,12 @@ class AppController extends ChangeNotifier {
     errorMessage = null;
     notifyListeners();
     try {
-      settings = await toolsService.fetchSettings();
-      seasons = await seasonsService.fetchSeasons();
+      final boot = await Future.wait<dynamic>([
+        toolsService.fetchSettings(),
+        seasonsService.fetchSeasons(),
+      ]);
+      settings = boot[0];
+      seasons = boot[1];
       activeSeason = seasons.isEmpty
           ? null
           : seasons.firstWhere((s) => s.isActive, orElse: () => seasons.first);

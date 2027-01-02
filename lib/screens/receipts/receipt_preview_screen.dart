@@ -61,7 +61,7 @@ Thank you for your generous contribution towards *${AppConstants.mandalNameEn}* 
 💳 *Mode:* $modeEn
 📅 *Date:* $dateStr
 
-Please find your official receipt PDF attached.
+Please find your official receipt attached.
 May Lord Ganesha bless you and your family with happiness, health, and prosperity.
 
 *Ganpati Bappa Morya!* 🙏''',
@@ -74,7 +74,7 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
 💳 *पद्धत / Mode:* $modeMr / $modeEn
 📅 *दिनांक / Date:* $dateStr
 
-आपली अधिकृत वर्गणी पावती (PDF) सोबत जोडली आहे.
+आपली अधिकृत वर्गणी पावती सोबत जोडली आहे.
 *गणपती बाप्पा मोरया!* 🙏''',
       _ => '''🙏 नमस्कार ${r.payerNameMr},
 
@@ -85,7 +85,7 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
 💳 *भरणा पद्धत:* $modeMr
 📅 *दिनांक:* $dateStr
 
-आपली अधिकृत वर्गणी पावती (PDF) सोबत जोडली आहे.
+आपली अधिकृत वर्गणी पावती सोबत जोडली आहे.
 श्री गणरायाच्या कृपेने आपणास व आपल्या परिवारास सुख, समृद्धी व उत्तम आरोग्य लाभो हीच सदिच्छा.
 
 *गणपती बाप्पा मोरया!* 🙏''',

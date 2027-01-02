@@ -125,16 +125,18 @@ class _MandalAppState extends State<MandalApp> with WidgetsBindingObserver {
           ],
           home: !ctrl.isSignedIn
               ? LoginScreen(controller: ctrl)
-              : (ctrl.isLoading && ctrl.profile == null) || !_biometricChecked
+              : !_biometricChecked
                   ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-                  : !ctrl.isApproved
-                      ? PendingApprovalScreen(controller: ctrl)
-                      : (_biometricRequired && !_biometricUnlocked)
-                          ? BiometricLockScreen(
-                              controller: ctrl,
-                              onUnlocked: () => setState(() => _biometricUnlocked = true),
-                            )
-                          : HomeShell(controller: ctrl),
+                  : (_biometricRequired && !_biometricUnlocked)
+                      ? BiometricLockScreen(
+                          controller: ctrl,
+                          onUnlocked: () => setState(() => _biometricUnlocked = true),
+                        )
+                      : (ctrl.isLoading && ctrl.profile == null)
+                          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+                          : !ctrl.isApproved
+                              ? PendingApprovalScreen(controller: ctrl)
+                              : HomeShell(controller: ctrl),
         );
       },
     );
