@@ -33,10 +33,11 @@ class ReceiptPdfGenerator {
 
   static Future<Uint8List> build(
     ReceiptRecord receipt, {
-    required String mode, // 'mr', 'en', or 'both'
+    required String mode, // 'mr', 'en', or 'hi'
   }) async {
     final doc = pw.Document();
     final isEnglish = mode == 'en';
+    final isHindi = mode == 'hi';
 
     final templateData = await rootBundle.load(AppConstants.receiptTemplateAssetPath);
     final templateImage = pw.MemoryImage(templateData.buffer.asUint8List());
@@ -49,10 +50,10 @@ class ReceiptPdfGenerator {
     final yearText = Formatters.seasonYearLabel(receipt.seasonYear, isEnglish: isEnglish);
     final receiptNoText = receipt.receiptNumber;
     final dateText = Formatters.shortDate(receipt.paymentDate);
-    final payerText = mode == 'both'
-        ? '${receipt.payerNameMr} (${receipt.payerNameEn})'
-        : receipt.displayPayer(isEnglish: isEnglish);
-    final wordsText = AmountWords.format(receipt.amount, isEnglish: isEnglish);
+    final payerText = receipt.displayPayer(isEnglish: isEnglish);
+    final wordsText = isHindi
+        ? AmountWords.formatHindi(receipt.amount)
+        : AmountWords.format(receipt.amount, isEnglish: isEnglish);
     final amountText = isEnglish
         ? '${Formatters.rupees(receipt.amount).replaceAll('₹', '')}/-'
         : '${Formatters.toDevanagariDigits(Formatters.rupees(receipt.amount).replaceAll('₹', ''))}/-';

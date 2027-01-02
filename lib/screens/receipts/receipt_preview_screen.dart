@@ -33,13 +33,22 @@ class ReceiptPreviewScreen extends StatefulWidget {
 
 class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
   final GlobalKey _receiptKey = GlobalKey();
-  late String _langMode; // 'mr', 'en', or 'both'
+  late String _langMode; // 'mr', 'en', or 'hi'
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
     _langMode = widget.controller.languageCode;
+  }
+
+  String _hindiPaymentMode(String mode) {
+    return switch (mode) {
+      'cash' => 'नकद',
+      'upi' => 'UPI',
+      'bank' => 'बैंक',
+      _ => 'दर्ज नहीं',
+    };
   }
 
   String _buildShareMessage() {
@@ -49,6 +58,7 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
     final amountEn = Formatters.rupees(r.amount);
     final modeMr = AppConstants.paymentModeLabel(r.paymentMode, isEnglish: false);
     final modeEn = AppConstants.paymentModeLabel(r.paymentMode, isEnglish: true);
+    final modeHi = _hindiPaymentMode(r.paymentMode);
     final yearMr = Formatters.seasonYearLabel(r.seasonYear, isEnglish: false);
 
     return switch (_langMode) {
@@ -65,17 +75,19 @@ Please find your official receipt attached.
 May Lord Ganesha bless you and your family with happiness, health, and prosperity.
 
 *Ganpati Bappa Morya!* 🙏''',
-      'both' => '''🙏 नमस्कार ${r.payerNameMr} (${r.payerNameEn}),
+      'hi' => '''🙏 नमस्कार ${r.payerNameMr},
 
-*${AppConstants.mandalNameMr}* (गणेशोत्सव $yearMr) करिता दिलेल्या बहुमूल्य वर्गणीबद्दल मनःपूर्वक धन्यवाद!
+*${AppConstants.mandalNameMr}* (गणेशोत्सव $yearMr) के लिए आपके अमूल्य सहयोग हेतु हार्दिक धन्यवाद!
 
-🧾 *पावती क्र. / Receipt No.:* ${r.receiptNumber}
-💰 *रक्कम / Amount:* $amountEn
-💳 *पद्धत / Mode:* $modeMr / $modeEn
-📅 *दिनांक / Date:* $dateStr
+🧾 *रसीद क्र.:* ${r.receiptNumber}
+💰 *राशि:* $amountMr
+💳 *भुगतान माध्यम:* $modeHi
+📅 *दिनांक:* $dateStr
 
-आपली अधिकृत वर्गणी पावती सोबत जोडली आहे.
-*गणपती बाप्पा मोरया!* 🙏''',
+आपकी आधिकारिक रसीद साथ में संलग्न है।
+श्री गणपति बप्पा की कृपा से आपको और आपके परिवार को सुख, समृद्धि एवं उत्तम स्वास्थ्य प्राप्त हो, यही शुभकामना है।
+
+*गणपति बप्पा मोरया!* 🙏''',
       _ => '''🙏 नमस्कार ${r.payerNameMr},
 
 *${AppConstants.mandalNameMr}* (गणेशोत्सव $yearMr) करिता आपण दिलेल्या बहुमूल्य वर्गणीबद्दल मनःपूर्वक धन्यवाद!
@@ -160,12 +172,13 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
     final l10n = widget.controller.l10n;
     final r = widget.receipt;
     final isEnglish = _langMode == 'en';
+    final isHindi = _langMode == 'hi';
 
     final yearText = Formatters.seasonYearLabel(r.seasonYear, isEnglish: isEnglish);
-    final payerText = _langMode == 'both'
-        ? '${r.payerNameMr} (${r.payerNameEn})'
-        : r.displayPayer(isEnglish: isEnglish);
-    final wordsText = AmountWords.format(r.amount, isEnglish: isEnglish);
+    final payerText = r.displayPayer(isEnglish: isEnglish);
+    final wordsText = isHindi
+        ? AmountWords.formatHindi(r.amount)
+        : AmountWords.format(r.amount, isEnglish: isEnglish);
     final amountText = isEnglish
         ? '${Formatters.rupees(r.amount).replaceAll('₹', '')}/-'
         : '${Formatters.toDevanagariDigits(Formatters.rupees(r.amount).replaceAll('₹', ''))}/-';
@@ -178,10 +191,10 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
           SegmentedButton<String>(
-            segments: [
-              const ButtonSegment(value: 'mr', label: Text('मराठी')),
-              const ButtonSegment(value: 'en', label: Text('English')),
-              ButtonSegment(value: 'both', label: Text(l10n.t('दोन्ही', 'Both'))),
+            segments: const [
+              ButtonSegment(value: 'mr', label: Text('मराठी')),
+              ButtonSegment(value: 'en', label: Text('English')),
+              ButtonSegment(value: 'hi', label: Text('हिंदी')),
             ],
             selected: {_langMode},
             onSelectionChanged: (s) => setState(() => _langMode = s.first),
@@ -309,7 +322,9 @@ May Lord Ganesha bless you and your family with happiness, health, and prosperit
           ),
           const SizedBox(height: 14),
           Text(
-            '${l10n.t('भरणा पद्धत', 'Payment mode')}: ${AppConstants.paymentModeLabel(r.paymentMode, isEnglish: isEnglish)}',
+            isHindi
+                ? 'भुगतान माध्यम: ${_hindiPaymentMode(r.paymentMode)}'
+                : '${l10n.t('भरणा पद्धत', 'Payment mode')}: ${AppConstants.paymentModeLabel(r.paymentMode, isEnglish: isEnglish)}',
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppTheme.muted, fontSize: 12),
           ),
