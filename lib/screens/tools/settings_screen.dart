@@ -107,10 +107,26 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
-    if (ok != true) return;
     final year = int.tryParse(yearCtrl.text.trim());
     final opening = int.tryParse(openingCtrl.text.trim()) ?? 0;
-    if (year == null || year <= currentYear) return;
+    yearCtrl.dispose();
+    openingCtrl.dispose();
+    if (ok != true) return;
+    if (year == null || year <= currentYear) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.t(
+                'कृपया $currentYear पेक्षा मोठे वैध वर्ष टाका.',
+                'Please enter a valid year greater than $currentYear.',
+              ),
+            ),
+          ),
+        );
+      }
+      return;
+    }
 
     try {
       await controller.seasonsService.startNewSeason(
@@ -210,10 +226,10 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = controller.l10n;
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
+        final l10n = controller.l10n;
         final archived = controller.seasons.where((s) => !s.isActive).toList();
         return Scaffold(
           appBar: AppBar(title: Text(l10n.navSettings)),
@@ -242,10 +258,14 @@ class SettingsScreen extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(l10n.t('अॅपची भाषा', 'App language'),
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Expanded(
+                        child: Text(
+                          l10n.t('ॲपची भाषा', 'App language'),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       SegmentedButton<String>(
                         segments: const [
                           ButtonSegment(value: 'mr', label: Text('मराठी')),

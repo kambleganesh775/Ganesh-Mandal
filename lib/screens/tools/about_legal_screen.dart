@@ -24,7 +24,7 @@ class AboutLegalScreen extends StatelessWidget {
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(controller.l10n.t('ईमेल अॅप उघडता आले नाही.', 'Unable to open email app.'))),
+          SnackBar(content: Text(controller.l10n.t('ईमेल ॲप उघडता आले नाही.', 'Unable to open email app.'))),
         );
       }
     }
@@ -141,8 +141,8 @@ Do not share your login password with others. Notify the Admin immediately if yo
                   const SizedBox(height: 4),
                   Text(
                     isEn
-                        ? 'Est. ${AppConstants.mandalEstYear} · Reg. No. ${AppConstants.mandalRegEn} · v1.2.0'
-                        : 'स्थापना: १९८९ · रजि. क्र. ${AppConstants.mandalRegMr} · आवृत्ती 1.2.0',
+                        ? 'Est. ${AppConstants.mandalEstYear} · Reg. No. ${AppConstants.mandalRegEn} · v1.2.1'
+                        : 'स्थापना: १९८९ · रजि. क्र. ${AppConstants.mandalRegMr} · आवृत्ती 1.2.1',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: AppTheme.muted, fontSize: 12),
                   ),

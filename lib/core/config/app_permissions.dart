@@ -29,7 +29,7 @@ class AppPermissions {
   ];
 
   static const List<RolePreset> roles = [
-    RolePreset('admin', 'अॅडमिन', 'Admin'),
+    RolePreset('admin', 'ॲडमिन', 'Admin'),
     RolePreset('treasurer', 'खजिनदार', 'Treasurer'),
     RolePreset('collector', 'वर्गणी संकलक', 'Collector'),
     RolePreset('member', 'सदस्य (फक्त पाहणे)', 'Member (view only)'),

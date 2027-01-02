@@ -226,10 +226,10 @@ class OperationsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = controller.l10n;
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
+        final l10n = controller.l10n;
         final items = switch (kind) {
           OperationKind.events => controller.events,
           OperationKind.tasks => controller.tasks,

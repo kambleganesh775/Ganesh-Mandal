@@ -39,7 +39,7 @@ class _BiometricLockScreenState extends State<BiometricLockScreen> {
     });
     final ok = await BiometricService.authenticate(
       reason: l10n.t(
-        'अॅप उघडण्यासाठी Fingerprint किंवा Face ID वापरा',
+        'ॲप उघडण्यासाठी Fingerprint किंवा Face ID वापरा',
         'Use Fingerprint or Face ID to unlock the app',
       ),
     );

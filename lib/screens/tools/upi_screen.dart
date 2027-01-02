@@ -89,7 +89,7 @@ class _UpiScreenState extends State<UpiScreen> {
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(widget.controller.l10n.t('UPI अॅप उघडता आले नाही.', 'No UPI app found.'))),
+          SnackBar(content: Text(widget.controller.l10n.t('UPI ॲप उघडता आले नाही.', 'No UPI app found.'))),
         );
       }
     }
@@ -97,10 +97,10 @@ class _UpiScreenState extends State<UpiScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = widget.controller.l10n;
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
+        final l10n = widget.controller.l10n;
         final settings = widget.controller.settings;
         final validUpi = Validators.isValidUpiId(settings.upiId);
         final amountText = _amountCtrl.text.trim();
@@ -151,7 +151,7 @@ class _UpiScreenState extends State<UpiScreen> {
                 ElevatedButton.icon(
                   onPressed: () => _openUpiApp(uri),
                   icon: const Icon(Icons.open_in_new),
-                  label: Text(l10n.t('UPI अॅप उघडा', 'Open UPI app')),
+                  label: Text(l10n.t('UPI ॲप उघडा', 'Open UPI app')),
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton(
