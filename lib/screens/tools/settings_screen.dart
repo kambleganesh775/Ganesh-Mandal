@@ -5,6 +5,7 @@ import '../../core/config/app_permissions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_formatter.dart';
 import '../../core/utils/formatters.dart';
+import '../../services/biometric_service.dart';
 import '../../state/app_controller.dart';
 import 'about_legal_screen.dart';
 import 'upi_screen.dart';
@@ -130,30 +131,63 @@ class SettingsScreen extends StatelessWidget {
     final season = controller.activeSeason;
     if (season == null) return;
 
+    final confirmCtrl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          l10n.t('सर्व नोंदी काढायच्या का?', 'Delete all entries?'),
-          style: const TextStyle(color: AppTheme.bad),
-        ),
-        content: Text(
-          l10n.t(
-            'उत्सव वर्ष ${season.seasonYear} मधील सर्व वर्गणीदार, भरणा नोंदी, पावत्या, खर्च, अंदाजपत्रक आणि कार्यक्रम कायमचे delete होतील आणि पावती क्रमांक पुन्हा 0001 पासून सुरू होईल.',
-            'All contributors, payments, receipts, expenses, budgets, and events for ${season.seasonYear} will be permanently deleted, and receipt numbering will reset to 0001.',
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.bad),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.t('सर्व Delete करा', 'Delete all')),
-          ),
-        ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final typedDelete = confirmCtrl.text.trim().toUpperCase() == 'DELETE';
+          return AlertDialog(
+            title: Text(
+              l10n.t('सर्व नोंदी काढायच्या का?', 'Delete all entries?'),
+              style: const TextStyle(color: AppTheme.bad),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.t(
+                    'उत्सव वर्ष ${season.seasonYear} मधील सर्व वर्गणीदार, भरणा नोंदी, पावत्या, खर्च, अंदाजपत्रक आणि कार्यक्रम कायमचे delete होतील आणि पावती क्रमांक पुन्हा 0001 पासून सुरू होईल.',
+                    'All contributors, payments, receipts, expenses, budgets, and events for ${season.seasonYear} will be permanently deleted, and receipt numbering will reset to 0001.',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: confirmCtrl,
+                  onChanged: (_) => setDialogState(() {}),
+                  decoration: InputDecoration(
+                    labelText: l10n.t('खात्रीसाठी DELETE लिहा', 'Type DELETE to confirm'),
+                    hintText: 'DELETE',
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.bad),
+                onPressed: typedDelete ? () => Navigator.pop(ctx, true) : null,
+                child: Text(l10n.t('सर्व Delete करा', 'Delete all')),
+              ),
+            ],
+          );
+        },
       ),
     );
+    confirmCtrl.dispose();
     if (ok != true) return;
+
+    // Require biometric re-authentication if enabled on this device
+    if (await BiometricService.isEnabled()) {
+      final verified = await BiometricService.authenticate(
+        reason: l10n.t(
+          'सर्व नोंदी Delete करण्यापूर्वी सत्यापित करा',
+          'Verify identity before deleting all entries',
+        ),
+      );
+      if (!verified) return;
+    }
 
     try {
       await controller.toolsService.clearAllSeasonData(season.id);
@@ -313,6 +347,8 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 14),
+              _BiometricToggleCard(controller: controller),
+              const SizedBox(height: 14),
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.policy_outlined, color: AppTheme.wine),
@@ -361,6 +397,105 @@ class SettingsScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _BiometricToggleCard extends StatefulWidget {
+  const _BiometricToggleCard({required this.controller});
+
+  final AppController controller;
+
+  @override
+  State<_BiometricToggleCard> createState() => _BiometricToggleCardState();
+}
+
+class _BiometricToggleCardState extends State<_BiometricToggleCard> {
+  bool _enabled = false;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final val = await BiometricService.isEnabled();
+    if (mounted) {
+      setState(() {
+        _enabled = val;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _toggle(bool nextValue) async {
+    final l10n = widget.controller.l10n;
+    if (!nextValue) {
+      await BiometricService.setEnabled(false);
+      if (mounted) setState(() => _enabled = false);
+      return;
+    }
+
+    final supported = await BiometricService.isSupported();
+    if (!supported) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.t(
+                'या फोनवर Fingerprint / Face ID उपलब्ध नाही.',
+                'Fingerprint / Face ID is not available on this device.',
+              ),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
+    final ok = await BiometricService.authenticate(
+      reason: l10n.t(
+        'बायोमेट्रिक लॉक चालू करण्यासाठी सत्यापित करा',
+        'Verify to enable biometric app lock',
+      ),
+    );
+    if (!ok) return;
+
+    await BiometricService.setEnabled(true);
+    if (mounted) {
+      setState(() => _enabled = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.t(
+              'बायोमेट्रिक लॉक चालू झाले!',
+              'Biometric app lock enabled!',
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.controller.l10n;
+    return Card(
+      child: SwitchListTile(
+        secondary: const Icon(Icons.fingerprint_rounded, color: AppTheme.accent),
+        title: Text(
+          l10n.t('बायोमेट्रिक लॉक', 'Biometric lock'),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          l10n.t('Fingerprint / Face ID / फोन PIN', 'Fingerprint / Face ID / Device PIN'),
+          style: const TextStyle(fontSize: 12),
+        ),
+        value: _enabled,
+        onChanged: _loading ? null : _toggle,
+      ),
     );
   }
 }

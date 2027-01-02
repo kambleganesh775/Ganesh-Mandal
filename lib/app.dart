@@ -1,11 +1,16 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'core/config/app_constants.dart';
 import 'core/theme/app_theme.dart';
+import 'screens/auth/biometric_lock_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/pending_approval_screen.dart';
 import 'screens/shell/home_shell.dart';
+import 'services/biometric_service.dart';
 import 'state/app_controller.dart';
 import 'widgets/brand_logo.dart';
 
@@ -18,12 +23,21 @@ class MandalApp extends StatefulWidget {
   State<MandalApp> createState() => _MandalAppState();
 }
 
-class _MandalAppState extends State<MandalApp> {
+class _MandalAppState extends State<MandalApp> with WidgetsBindingObserver {
   AppController? _controller;
+  bool _biometricChecked = false;
+  bool _biometricRequired = false;
+  bool _biometricUnlocked = false;
+  DateTime? _pausedAt;
+
+  static const Duration _autoLockDelay = Duration(seconds: 60);
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadBiometricPreference();
+    _cleanTempFiles();
     if (widget.isConfigured) {
       _controller = AppController();
       if (_controller!.isSignedIn) {
@@ -33,7 +47,52 @@ class _MandalAppState extends State<MandalApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _pausedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final paused = _pausedAt;
+      _pausedAt = null;
+      if (paused != null &&
+          _biometricRequired &&
+          _biometricUnlocked &&
+          DateTime.now().difference(paused) >= _autoLockDelay) {
+        if (mounted) setState(() => _biometricUnlocked = false);
+      }
+    }
+  }
+
+  /// Removes stale temporary receipt PNG/PDF/CSV files so donor data doesn't linger on device.
+  Future<void> _cleanTempFiles() async {
+    try {
+      final dir = await getTemporaryDirectory();
+      if (!dir.existsSync()) return;
+      for (final entity in dir.listSync()) {
+        if (entity is File) {
+          final name = entity.path.toLowerCase();
+          if (name.endsWith('.pdf') || name.endsWith('.png') || name.endsWith('.csv')) {
+            await entity.delete();
+          }
+        }
+      }
+    } catch (_) {
+      // Safe best-effort cleanup
+    }
+  }
+
+  Future<void> _loadBiometricPreference() async {
+    final enabled = await BiometricService.isEnabled();
+    if (mounted) {
+      setState(() {
+        _biometricRequired = enabled;
+        _biometricChecked = true;
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller?.dispose();
     super.dispose();
   }
@@ -66,11 +125,16 @@ class _MandalAppState extends State<MandalApp> {
           ],
           home: !ctrl.isSignedIn
               ? LoginScreen(controller: ctrl)
-              : (ctrl.isLoading && ctrl.profile == null)
+              : (ctrl.isLoading && ctrl.profile == null) || !_biometricChecked
                   ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-                  : ctrl.isApproved
-                      ? HomeShell(controller: ctrl)
-                      : PendingApprovalScreen(controller: ctrl),
+                  : !ctrl.isApproved
+                      ? PendingApprovalScreen(controller: ctrl)
+                      : (_biometricRequired && !_biometricUnlocked)
+                          ? BiometricLockScreen(
+                              controller: ctrl,
+                              onUnlocked: () => setState(() => _biometricUnlocked = true),
+                            )
+                          : HomeShell(controller: ctrl),
         );
       },
     );

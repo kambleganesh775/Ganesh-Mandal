@@ -28,6 +28,8 @@
 	<string>Camera access is required to capture expense bill photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Photo library access is required to attach expense bill images.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Use Face ID or Touch ID to unlock the Gopal Krishna Mandal app.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

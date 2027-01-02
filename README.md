@@ -13,11 +13,11 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 ![Dart](https://img.shields.io/badge/Dart-3.14.4-0175C2?logo=dart&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%20%7C%20Auth%20%7C%20Storage-3ECF8E?logo=supabase&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-692036)
-![Version](https://img.shields.io/badge/Version-1.1.5-B7460B)
+![Version](https://img.shields.io/badge/Version-1.2.0-B7460B)
 
 <br/>
 
-[![Download Android APK](https://img.shields.io/badge/Download%20Android%20APK-v1.1.5-B7460B?style=for-the-badge&logo=android&logoColor=white)](https://github.com/kambleganesh775/Ganesh-Mandal/raw/main/releases/Gopal_Krishna_Mandal_v1.1.5.apk)
+[![Download Android APK](https://img.shields.io/badge/Download%20Android%20APK-v1.2.0-B7460B?style=for-the-badge&logo=android&logoColor=white)](https://github.com/kambleganesh775/Ganesh-Mandal/raw/main/releases/Gopal_Krishna_Mandal_v1.2.0.apk)
 
 **[📲 Install Guide (मराठी / English)](DOWNLOAD_APK.md)** · **[🗄️ Database Schema](supabase/schema.sql)** · **[🔒 RLS Policies](supabase/rls_policies.sql)** · **[🛡️ User Permissions](supabase/user_permissions.sql)**
 
@@ -29,7 +29,7 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 
 | File | Version | Size | Platform |
 | :--- | :---: | :---: | :--- |
-| [Gopal_Krishna_Mandal_v1.1.5.apk](https://github.com/kambleganesh775/Ganesh-Mandal/raw/main/releases/Gopal_Krishna_Mandal_v1.1.5.apk) | `1.1.5` | Latest | Android 5.0+ |
+| [Gopal_Krishna_Mandal_v1.2.0.apk](https://github.com/kambleganesh775/Ganesh-Mandal/raw/main/releases/Gopal_Krishna_Mandal_v1.2.0.apk) | `1.2.0` | Latest | Android 5.0+ |
 
 > **Install कसे करावे:** APK डाउनलोड करा → File उघडा → *"Install unknown apps"* विचारल्यास Allow करा → **Install** दाबा. सविस्तर माहितीसाठी [DOWNLOAD_APK.md](DOWNLOAD_APK.md) पहा.
 
@@ -48,6 +48,7 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 | Module | What It Does |
 | :--- | :--- |
 | **🔐 Auth & Approval** | Supabase Email/Password Auth, Deep Link (`com.gopalkrishna.mandal://login-callback`), **Pending Approval Gate** for new signups |
+| **👆 Biometric App Lock** | Optional **Fingerprint / Face ID / Device PIN** unlock with **60s background auto-lock** (no passwords stored locally) |
 | **🛡️ Roles & Permissions** | Admin panel to approve/reject/disable users, assign presets (`Admin`, `Treasurer`, `Collector`, `Member`), and toggle 11 granular permissions (including **`Delete records` ON/OFF**) — enforced by PostgreSQL RLS |
 | **📅 Festival Seasons** | Create first festival year, archive completed years, and carry forward opening balances |
 | **🤝 Contributions & Instant Pay** | Full CRUD, **record payment & issue receipt right inside Add Contributor**, category/status filters, individual Delete (permission-gated), paired Marathi/English names with offline Marathi suggestion |
@@ -71,7 +72,7 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 │       ├── mandal_logo.png           # 1024x1024 launcher icon asset
 │       └── receipt_template.jpg      # Official printed receipt template
 ├── releases/
-│   └── Gopal_Krishna_Mandal_v1.1.5.apk
+│   └── Gopal_Krishna_Mandal_v1.2.0.apk
 ├── supabase/
 │   ├── schema.sql                    # Tables, triggers, atomic RPCs & Realtime
 │   ├── rls_policies.sql              # GRANTs, base RLS policies & Storage bucket
@@ -98,7 +99,10 @@ A **100% Native Flutter (Dart) Android & iOS** mobile application backed by **Su
 
 - **Zero Demo Data:** No sample users, fake records, hardcoded statistics, or mock APIs anywhere in the app or database scripts.
 - **No Exposed Secrets:** Only the public `SUPABASE_URL` and `sb_publishable_` key are used in client code. The `service_role` key is never included.
-- **Protected Storage & RLS:** Expense bills are stored in a private `expense-bills` bucket and accessed through short-lived signed URLs; all tables use PostgreSQL Row Level Security.
+- **Protected Storage & RLS:** All tables use PostgreSQL Row Level Security with self-escalation protection triggers.
+- **Biometric & Re-Auth Safety:** Optional Fingerprint/Face ID/PIN lock with 60s background auto-lock; Admin's `Clear all entries` requires typing `DELETE` (+ biometric re-auth when enabled).
+- **Temp File Cleanup:** Cached `.png`, `.pdf`, and `.csv` receipt/report files are automatically cleared on app launch.
+- **Release Hardening:** Built with `--obfuscate` and ready for custom release keystore signing (`android/key.properties`).
 
 ---
 
@@ -134,8 +138,8 @@ flutter run --dart-define-from-file=.env.json
 
 ### 4. Build Release Binaries
 ```bash
-# Android APK
-flutter build apk --release --dart-define-from-file=.env.json
+# Android APK (obfuscated release)
+flutter build apk --release --obfuscate --split-debug-info=build/debug-info --dart-define-from-file=.env.json
 
 # Android App Bundle (Google Play)
 flutter build appbundle --release --dart-define-from-file=.env.json
